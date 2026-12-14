@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { fetchJsonSafe, getCsrfToken, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_LOCKFILES, STATIC_SAMPLE_POLICY } from "@/lib/static-demo";
 
 interface Policy {
   id: string;
@@ -34,14 +36,17 @@ export default function PoliciesPage() {
   const [error, setError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
+    if (isStaticExport) {
+      setPolicies([STATIC_SAMPLE_POLICY]);
+      setLockfiles(STATIC_SAMPLE_LOCKFILES);
+      return;
+    }
     const [policiesRes, lockfilesRes] = await Promise.all([
-      fetch("/api/policies"),
-      fetch("/api/lockfiles"),
+      fetchJsonSafe<{ policies?: Policy[] }>("/api/policies"),
+      fetchJsonSafe<{ lockfiles?: Array<{ id: string; version: string; data: { evidenceDigest: string; server: { imageDigest: string } } }> }>("/api/lockfiles"),
     ]);
-    const policiesData = (await policiesRes.json()) as { policies?: Policy[] };
-    const lockfilesData = (await lockfilesRes.json()) as { lockfiles?: Array<{ id: string; version: string; data: { evidenceDigest: string; server: { imageDigest: string } } }> };
-    setPolicies(policiesData.policies ?? []);
-    setLockfiles(lockfilesData.lockfiles ?? []);
+    setPolicies(policiesRes.data?.policies ?? []);
+    setLockfiles(lockfilesRes.data?.lockfiles ?? []);
   }, []);
 
   React.useEffect(() => {
@@ -52,17 +57,35 @@ export default function PoliciesPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/policies/propose", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
-        body: JSON.stringify({ lockfileId }),
-      });
-      const data = (await res.json().catch(() => null)) as { error?: { message?: string }; policy?: Policy };
-      if (!res.ok) {
+      if (isStaticExport) {
+        const lock = STATIC_SAMPLE_LOCKFILES.find((l) => l.id === lockfileId) ?? STATIC_SAMPLE_LOCKFILES[0];
+        const nextPolicy: Policy = {
+          id: `pol_demo_${Date.now().toString(36)}`,
+          status: "proposed",
+          serverImageDigest: lock.data.server.imageDigest,
+          evidenceDigest: lock.data.evidenceDigest,
+          files: lock.data.observations.filter((o) => o.kind.startsWith("file.")).map((o) => ({ path: o.target, access: o.kind === "file.write" ? "write" : "read" })),
+          network: [],
+          executables: [],
+          requiredControls: ["filesystem", "network", "process"],
+        };
+        setPolicies((prev) => [nextPolicy, ...prev]);
+        setSelectedPolicyId(nextPolicy.id);
+        return;
+      }
+      const { ok, data } = await fetchJsonSafe<{ error?: { message?: string }; policy?: Policy }>(
+        "/api/policies/propose",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
+          body: JSON.stringify({ lockfileId }),
+        },
+      );
+      if (!ok) {
         setError(data?.error?.message ?? "Could not propose policy");
         return;
       }
-      setSelectedPolicyId(data.policy?.id ?? "");
+      setSelectedPolicyId(data?.policy?.id ?? "");
       await load();
     } finally {
       setBusy(false);
@@ -73,17 +96,20 @@ export default function PoliciesPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/policies/${policyId}/assess`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
-        body: JSON.stringify({ scanId }),
-      });
-      const data = (await res.json().catch(() => null)) as { error?: { message?: string }; assessment?: AssessmentResult };
-      if (!res.ok) {
+      if (isStaticExport) return;
+      const { ok, data } = await fetchJsonSafe<{ error?: { message?: string }; assessment?: AssessmentResult }>(
+        `/api/policies/${policyId}/assess`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
+          body: JSON.stringify({ scanId }),
+        },
+      );
+      if (!ok) {
         setError(data?.error?.message ?? "Assessment failed");
         return;
       }
-      setAssessment(data.assessment ?? null);
+      setAssessment(data?.assessment ?? null);
     } finally {
       setBusy(false);
     }
@@ -92,7 +118,11 @@ export default function PoliciesPage() {
   const onApprove = async (policy: Policy) => {
     const approvedBy = window.prompt("Approving reviewer identity (e.g. security@example.com)", "security-reviewer@example.com");
     if (!approvedBy) return;
-    const res = await fetch(`/api/policies/${policy.id}`, {
+    if (isStaticExport) {
+      setPolicies((prev) => prev.map((p) => (p.id === policy.id ? { ...p, status: "approved", approvedBy } : p)));
+      return;
+    }
+    const res = await fetchJsonSafe(`/api/policies/${policy.id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
       body: JSON.stringify({ ...policy, status: "approved", approvedBy }),
@@ -174,10 +204,4 @@ export default function PoliciesPage() {
       {error ? <p className="text-sm text-critical">{error}</p> : null}
     </div>
   );
-}
-
-function getCsrfToken(): string {
-  if (typeof window === "undefined") return "";
-  const parts = document.cookie.split(";").map((p) => p.trim()).find((p) => p.startsWith("mcp_lock_csrf="));
-  return parts ? parts.split("=").slice(1).join("=") : "";
 }

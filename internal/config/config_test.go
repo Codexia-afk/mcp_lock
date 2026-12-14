@@ -72,7 +72,7 @@ func TestConfigRejectsUnpinnedImageAndInvalidArguments(t *testing.T) {
 		t.Fatal("non-object arguments accepted")
 	}
 	c = validConfig()
-	c.FixtureMounts = []FixtureMount{{Source: "/tmp/fixtures", Target: "/proc/secret"}}
+	c.FixtureMounts = []FixtureMount{{Source: filepath.Join(t.TempDir(), "fixtures"), Target: "/proc/secret"}}
 	if err := c.Validate(); err == nil {
 		t.Fatal("reserved fixture target accepted")
 	}

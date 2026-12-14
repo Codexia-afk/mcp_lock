@@ -20,9 +20,16 @@ export async function GET(request: Request) {
     const limit = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(100, limitParam) : 50;
     const offset = Number.isFinite(offsetParam) && offsetParam > 0 ? offsetParam : 0;
     const db = getDb();
-    const rows = serverId
-      ? (db.prepare("SELECT * FROM scans WHERE server_id = ? ORDER BY started_at DESC LIMIT ? OFFSET ?").all(serverId, limit, offset) as any[])
-      : (db.prepare("SELECT * FROM scans ORDER BY started_at DESC LIMIT ? OFFSET ?").all(limit, offset) as any[]);
+    let rows: any[];
+    if (serverId) {
+      rows = status
+        ? (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.server_id = ? AND sc.status = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, serverId, status, limit, offset) as any[])
+        : (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.server_id = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, serverId, limit, offset) as any[]);
+    } else {
+      rows = status
+        ? (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.status = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, status, limit, offset) as any[])
+        : (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, limit, offset) as any[]);
+    }
     const scans = rows.map((r) => ({ id: r.id, serverId: r.server_id, status: r.status, backend: r.backend, startedAt: r.started_at, completedAt: r.completed_at ?? undefined, scenarioSuite: r.scenario_suite ?? undefined, fixtureDigest: r.fixture_digest ?? undefined, evidenceDigest: r.evidence_digest, complete: !!r.complete, protocolVersion: r.protocol_version ?? undefined, observerBackend: r.observer_backend ?? undefined, observerLostEvents: r.observer_lost_events ?? undefined, events: JSON.parse((r.events as string) ?? "[]") }));
     return NextResponse.json({ scans, limit, offset }, { status: 200 });
   } catch (error) {

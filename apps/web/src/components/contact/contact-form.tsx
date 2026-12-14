@@ -4,6 +4,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Send, CheckCircle2 } from "lucide-react";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
 
 export function ContactForm() {
   const [name, setName] = React.useState("");
@@ -19,7 +20,11 @@ export function ContactForm() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/waitlist", {
+      if (isStaticExport) {
+        setError("Contact form submission requires the self-hosted server. Open an issue or discussion on GitHub instead.");
+        return;
+      }
+      const res = await fetchJsonSafe("/api/waitlist", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({

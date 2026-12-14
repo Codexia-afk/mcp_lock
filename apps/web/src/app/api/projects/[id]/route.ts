@@ -3,13 +3,19 @@ import { deleteProject } from "@/lib/queries";
 import { getAuthContext } from "@/lib/api-context";
 import { handleError } from "@/lib/api-helpers";
 
-export async function DELETE(request: Request) {
+export async function DELETE(request: Request, routeContext: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await routeContext.params;
     const context = await getAuthContext(request);
-    const body = (await request.json().catch(() => null)) as { id?: string };
-    const projectId = body?.id;
+    const body = (await request.json().catch(() => null)) as { id?: string } | null;
+    const projectId = id || body?.id;
     if (!projectId) {
       return NextResponse.json({ error: { code: "validation_failed", message: "Project id is required" } }, { status: 400 });
+    }
+    const db = (await import("@/lib/db")).getDb();
+    const owned = db.prepare("SELECT id FROM projects WHERE id = ? AND workspace_id = ?").get(projectId, context.workspaceId);
+    if (!owned) {
+      return NextResponse.json({ error: { code: "not_found", message: "Project not found" } }, { status: 404 });
     }
     const result = deleteProject(projectId);
     return NextResponse.json({ ok: result }, { status: 200 });

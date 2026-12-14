@@ -27,18 +27,21 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
       - name: Install Dependencies
         run: npm ci --prefix apps/web
 
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
       - name: Build Static Export for GitHub Pages
         run: npm run build:pages --prefix apps/web
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}${{ steps.pages.outputs.base_path }}
 
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3

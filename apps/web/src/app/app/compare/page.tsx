@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { fetchJsonSafe, getCsrfToken, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_LOCKFILES } from "@/lib/static-demo";
 
 interface Lockfile {
   id: string;
@@ -38,9 +40,15 @@ export default function ComparePage() {
 
   React.useEffect(() => {
     const load = async () => {
-      const res = await fetch("/api/lockfiles");
-      const data = (await res.json()) as { lockfiles?: Lockfile[] };
-      const items = data.lockfiles ?? [];
+      if (isStaticExport) {
+        const items = STATIC_SAMPLE_LOCKFILES;
+        setLockfiles(items);
+        setBaselineId(items[0].id);
+        setCandidateId(items[items.length - 1].id);
+        return;
+      }
+      const res = await fetchJsonSafe<{ lockfiles?: Lockfile[] }>("/api/lockfiles");
+      const items = res.data?.lockfiles ?? [];
       setLockfiles(items);
       if (items.length > 0) {
         setBaselineId(items[0].id);
@@ -55,17 +63,45 @@ export default function ComparePage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/diffs", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
-        body: JSON.stringify({ baselineLockId: baselineId, candidateLockId: candidateId, autoApproveNarrower }),
-      });
-      const data = (await res.json().catch(() => null)) as { diff?: DiffReport; error?: { message?: string } };
-      if (!res.ok) {
+      if (isStaticExport) {
+        const base = lockfiles.find((l) => l.id === baselineId);
+        const cand = lockfiles.find((l) => l.id === candidateId);
+        if (!base || !cand) return;
+        const obsKey = (o: { kind: string; target: string; outcome: string; scenario: string }) =>
+          `${o.kind}\0${o.target}\0${o.outcome}\0${o.scenario}`;
+        const baseMap = new Map(base.data.observations.map((o) => [obsKey(o), o]));
+        const candMap = new Map(cand.data.observations.map((o) => [obsKey(o), o]));
+        const added = cand.data.observations.filter((o) => !baseMap.has(obsKey(o)));
+        const removed = base.data.observations.filter((o) => !candMap.has(obsKey(o)));
+        const identityChanged = base.data.server.imageDigest !== cand.data.server.imageDigest;
+        const status: DiffReport["status"] =
+          added.length > 0 ? "review" : removed.length > 0 || identityChanged ? (autoApproveNarrower ? "pass" : "review") : "pass";
+        setReport({
+          comparable: true,
+          reasons: [],
+          added,
+          removed,
+          addedCount: added.length,
+          removedCount: removed.length,
+          autoApproveNarrower,
+          status,
+          identityChanged,
+        });
+        return;
+      }
+      const { ok, data } = await fetchJsonSafe<{ diff?: DiffReport; error?: { message?: string } }>(
+        "/api/diffs",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
+          body: JSON.stringify({ baselineLockId: baselineId, candidateLockId: candidateId, autoApproveNarrower }),
+        },
+      );
+      if (!ok) {
         setError(data?.error?.message ?? "Comparison failed");
         return;
       }
-      setReport(data.diff ?? null);
+      setReport(data?.diff ?? null);
     } finally {
       setBusy(false);
     }
@@ -175,10 +211,4 @@ export default function ComparePage() {
       {error ? <p className="text-sm text-critical">{error}</p> : null}
     </div>
   );
-}
-
-function getCsrfToken(): string {
-  if (typeof window === "undefined") return "";
-  const parts = document.cookie.split(";").map((p) => p.trim()).find((p) => p.startsWith("mcp_lock_csrf="));
-  return parts ? parts.split("=").slice(1).join("=") : "";
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getAuthContext } from "@/lib/api-context";
@@ -98,15 +99,12 @@ export default async function ScanDetailPage({ params }: { params: Promise<{ id:
       </section>
 
       <div className="flex flex-wrap gap-3">
-        <Button variant="outline">
-          Export report
-        </Button>
-        <Button
-          variant="outline"
-          disabled
-        >
+        <Link href="/app/compare" className="inline-flex h-10 items-center rounded-md border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-inset">
           Compare with baseline
-        </Button>
+        </Link>
+        <Link href="/app/scans" className="inline-flex h-10 items-center rounded-md border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-inset">
+          Back to scans
+        </Link>
       </div>
     </div>
   );

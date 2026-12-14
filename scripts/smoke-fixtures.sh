@@ -13,7 +13,9 @@ changed_id=$(docker image inspect mcp-lock-echo:changed --format '{{.Id}}')
 run_dir=$(mktemp -d)
 run_dir=$(CDPATH= cd -- "$run_dir" && pwd -P)
 trap 'rm -rf "$run_dir"' EXIT HUP INT TERM
-go build -o "$run_dir/mcp-lock" ./cmd/mcp-lock
+exe_ext=$(go env GOEXE)
+mcp_bin="$run_dir/mcp-lock${exe_ext}"
+go build -o "$mcp_bin" ./cmd/mcp-lock
 mkdir "$run_dir/approved"
 cp fixtures/data/public.txt "$run_dir/approved/public.txt"
 chmod 755 "$run_dir/approved"
@@ -36,15 +38,15 @@ for version, image in [('baseline', baseline), ('changed', changed)]:
             'fixtureMounts': [{'source': str(fixture_dir), 'target': '/fixtures'}],
             'scenarios': [{'name': 'read', 'tool': 'read_fixture', 'arguments': {}, 'expectText': 'public response\n'}],
         }
-        (output / f'{version}-{suffix}.json').write_text(json.dumps(config))
+        (output / f'{version}-{suffix}.json').write_text(json.dumps(config), encoding='utf-8')
 PY
 
-"$run_dir/mcp-lock" scenario check --config "$run_dir/baseline-full.json"
-"$run_dir/mcp-lock" scenario check --config "$run_dir/changed-full.json"
-"$run_dir/mcp-lock" scenario check --config "$run_dir/baseline-approved.json"
+"$mcp_bin" scenario check --config "$run_dir/baseline-full.json"
+"$mcp_bin" scenario check --config "$run_dir/changed-full.json"
+"$mcp_bin" scenario check --config "$run_dir/baseline-approved.json"
 
 set +e
-"$run_dir/mcp-lock" scenario check --config "$run_dir/changed-approved.json"
+"$mcp_bin" scenario check --config "$run_dir/changed-approved.json"
 changed_status=$?
 set -e
 if [ "$changed_status" -ne 6 ]; then

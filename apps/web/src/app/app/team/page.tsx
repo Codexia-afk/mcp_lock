@@ -6,6 +6,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_MEMBERS } from "@/lib/static-demo";
 
 interface Member {
   userId: string;
@@ -20,9 +22,13 @@ export default function TeamPage() {
 
   React.useEffect(() => {
     const load = async () => {
-      const res = await fetch("/api/workspaces");
-      const data = (await res.json()) as { memberships?: Array<{ userId: string; name: string; email: string; role: string }> };
-      setMembers((data.memberships ?? []).map((m) => ({ userId: m.userId, name: m.name, email: m.email, role: m.role })));
+      if (isStaticExport) {
+        setMembers(STATIC_SAMPLE_MEMBERS);
+        setLoading(false);
+        return;
+      }
+      const res = await fetchJsonSafe<{ memberships?: Array<{ userId: string; name: string; email: string; role: string }> }>("/api/workspaces");
+      setMembers((res.data?.memberships ?? []).map((m) => ({ userId: m.userId, name: m.name, email: m.email, role: m.role })));
       setLoading(false);
     };
     void load();

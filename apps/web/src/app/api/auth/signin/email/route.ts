@@ -23,9 +23,10 @@ export async function POST(request: Request) {
     return errorResponse(401, "invalid_credentials", "Invalid email or password");
   }
   const token = await createUserSession(user.id);
-  const response = NextResponse.json({ ok: true }, { status: 200 });
-  response.cookies.set("mcp_lock_session", token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 14 });
   logAudit({ userId: user.id, action: "auth.sign_in", targetType: "user", targetId: user.id, metadata: { email } });
   const fresh = db.prepare("SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?").get(user.id) as any;
-  return NextResponse.json({ user: { ...fresh, emailVerified: !!fresh.emailVerified } }, { status: 200 });
+  const response = NextResponse.json({ user: { ...fresh, emailVerified: !!fresh.emailVerified } }, { status: 200 });
+  const isHttps = request.headers.get("x-forwarded-proto") === "https" || new URL(request.url).protocol === "https:";
+  response.cookies.set("mcp_lock_session", token, { httpOnly: true, sameSite: "lax", path: "/", secure: isHttps, maxAge: 60 * 60 * 24 * 14 });
+  return response;
 }

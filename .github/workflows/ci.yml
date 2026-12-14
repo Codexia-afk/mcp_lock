@@ -55,12 +55,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
       - name: Run Web Tests & Verification
         run: |
           npm ci --prefix apps/web
+          ./apps/web/node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit
           npm test --prefix apps/web
           npm run build:pages --prefix apps/web

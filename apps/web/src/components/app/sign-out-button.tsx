@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -10,13 +11,17 @@ export function SignOutButton() {
   const onSignOut = async () => {
     setBusy(true);
     try {
-      const csrfRes = await fetch("/api/auth/csrf");
-      const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
-      await fetch("/api/auth/signout", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({}),
-      });
+      if (!isStaticExport) {
+        const csrf = await fetchJsonSafe<{ csrfToken: string }>("/api/auth/csrf");
+        await fetchJsonSafe("/api/auth/signout", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-csrf-token": csrf.data?.csrfToken ?? "",
+          },
+          body: JSON.stringify({}),
+        });
+      }
     } finally {
       router.push("/auth/signin");
       router.refresh();

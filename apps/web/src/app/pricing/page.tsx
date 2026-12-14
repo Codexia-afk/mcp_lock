@@ -72,9 +72,15 @@ function PricingCard({ name, price, tagline, features, cta, featured }: { name: 
         ))}
       </ul>
       <div className="mt-6">
-        <a href={cta.href} className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover">
-          {cta.label}
-        </a>
+        {cta.href.startsWith("http") ? (
+          <a href={cta.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover">
+            {cta.label}
+          </a>
+        ) : (
+          <Link href={cta.href} className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover">
+            {cta.label}
+          </Link>
+        )}
       </div>
     </div>
   );

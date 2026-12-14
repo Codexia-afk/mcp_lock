@@ -82,7 +82,7 @@ export default async function AppOverviewPage() {
                     <p className="font-mono text-sm font-medium">{s.id}</p>
                     <p className="text-xs text-muted">{s.startedAt}</p>
                   </div>
-                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${s.status === "completed" ? "border-signal/40 bg-signal/10 text-[#2f7a1e]" : "border-warning/40 bg-warning-soft text-[#92610f]"}`}>{s.status}</span>
+                  <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${s.status === "completed" ? "border-signal/40 bg-signal/10 text-[#2f7a1e] dark:text-signal" : "border-warning/40 bg-warning-soft text-[#92610f] dark:text-warning"}`}>{s.status}</span>
                 </li>
               ))}
             </ul>

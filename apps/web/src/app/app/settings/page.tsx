@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function SettingsPage() {
-  let user: any = { name: "Developer", email: "developer@mcplock.tech" };
+  let user: any = { id: "usr_demo", name: "Developer", email: "developer@mcplock.tech", emailVerified: true };
 
   if (process.env.NEXT_PUBLIC_STATIC_EXPORT !== "true") {
     const session = await getSessionUser({ headers: await headers() });

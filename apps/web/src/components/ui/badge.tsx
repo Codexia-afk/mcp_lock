@@ -8,8 +8,8 @@ export function Badge({
   const variants: Record<string, string> = {
     neutral: "border-line bg-surface text-muted",
     primary: "border-primary/30 bg-primary-soft text-primary-hover",
-    success: "border-signal/40 bg-signal/10 text-[#2f7a1e]",
-    warning: "border-warning/40 bg-warning-soft text-[#92610f]",
+    success: "border-signal/40 bg-signal/10 text-[#2f7a1e] dark:text-signal",
+    warning: "border-warning/40 bg-warning-soft text-[#92610f] dark:text-warning",
     critical: "border-critical/40 bg-critical-soft text-critical",
     info: "border-primary/30 bg-primary-soft text-primary-hover",
   };

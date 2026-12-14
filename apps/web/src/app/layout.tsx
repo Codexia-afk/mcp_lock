@@ -4,6 +4,11 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { SiteShell } from "@/components/layout/site-shell";
 
+const rawSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+const configuredBasePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const siteOrigin = new URL(rawSiteUrl).origin;
+const ogImageUrl = `${rawSiteUrl}${rawSiteUrl.endsWith(configuredBasePath) ? "" : configuredBasePath}/og`;
+
 export const metadata: Metadata = {
   title: {
     default: "mcp-lock — Know what your AI tools actually do",
@@ -19,13 +24,13 @@ export const metadata: Metadata = {
     "MCP server safety",
     "AI tool permissions",
   ],
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteOrigin),
   alternates: {
-    canonical: "/",
+    canonical: rawSiteUrl,
   },
   openGraph: {
     type: "website",
-    url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    url: rawSiteUrl,
     siteName: "mcp-lock",
     title: "mcp-lock — Know what your AI tools actually do",
     description:
@@ -33,7 +38,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og",
+        url: ogImageUrl,
         width: 1200,
         height: 630,
         alt: "mcp-lock — Know what your AI tools actually do",
@@ -45,7 +50,7 @@ export const metadata: Metadata = {
     title: "mcp-lock — Know what your AI tools actually do",
     description:
       "The behavioral lockfile for MCP servers. Observe runtime behavior, record permissions, catch unexpected changes.",
-    images: ["/og"],
+    images: [ogImageUrl],
   },
 };
 

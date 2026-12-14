@@ -283,7 +283,7 @@ export default function HomePage() {
         <div className="rounded-2xl border border-line bg-gradient-to-b from-surface to-inset/30 p-8 sm:p-12 shadow-sm">
           <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal/20 px-3 py-1 font-mono text-xs font-semibold text-[#1e5c10]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal/20 px-3 py-1 font-mono text-xs font-semibold text-[#1e5c10] dark:text-signal">
                 Maintainer-First Proof of Innocence
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">

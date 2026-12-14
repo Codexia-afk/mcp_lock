@@ -9,7 +9,18 @@ export async function GET(request: Request) {
   try {
     const context = await getAuthContext(request, { allowNoWorkspace: true });
     const workspaces = listWorkspacesForUser(context.userId);
-    const memberships = (await import("@/lib/db")).getDb().prepare("SELECT workspace_id AS workspaceId, role FROM memberships WHERE user_id = ?").all(context.userId) as any[];
+    const db = (await import("@/lib/db")).getDb();
+    const workspaceIds = workspaces.map((w) => w.id);
+    const memberships = workspaceIds.length
+      ? (db
+          .prepare(
+            `SELECT u.id AS userId, u.name AS name, u.email AS email, m.workspace_id AS workspaceId, m.role AS role
+             FROM memberships m JOIN users u ON u.id = m.user_id
+             WHERE m.workspace_id IN (${workspaceIds.map(() => "?").join(",")})
+             ORDER BY m.created_at ASC`,
+          )
+          .all(...workspaceIds) as any[])
+      : [];
     return NextResponse.json({ workspaces, memberships }, { status: 200 });
   } catch (error) {
     return handleError(error);

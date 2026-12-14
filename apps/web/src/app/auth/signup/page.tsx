@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Field, Label } from "@/components/ui/input";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -19,16 +20,21 @@ export default function SignUpPage() {
     setBusy(true);
     setError(null);
     try {
-      const csrfRes = await fetch("/api/auth/csrf");
-      const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
-      const res = await fetch("/api/auth/signup/email", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ name, email, password }),
-      });
-      const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | { ok?: boolean };
-      if (!res.ok) {
-        setError(data && "error" in data ? data.error?.message ?? "Sign-up failed" : "Sign-up failed");
+      if (isStaticExport) {
+        setError("Account registration requires the Node/SQLite server runtime. Use Overview / Dashboard preview instead.");
+        return;
+      }
+      const csrf = await fetchJsonSafe<{ csrfToken: string }>("/api/auth/csrf");
+      const { ok, data } = await fetchJsonSafe<{ error?: { message?: string }; ok?: boolean }>(
+        "/api/auth/signup/email",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": csrf.data?.csrfToken ?? "" },
+          body: JSON.stringify({ name, email, password }),
+        },
+      );
+      if (!ok) {
+        setError(data?.error?.message ?? "Sign-up failed");
         return;
       }
       router.push("/app");

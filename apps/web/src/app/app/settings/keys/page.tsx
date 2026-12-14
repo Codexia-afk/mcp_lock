@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field, Label } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { fetchJsonSafe, getCsrfToken, isStaticExport } from "@/lib/client-utils";
 
 interface ApiKey {
   id: string;
@@ -25,9 +26,9 @@ export default function ApiKeysPage() {
   const [error, setError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
-    const res = await fetch("/api/api-keys");
-    const data = (await res.json()) as { keys?: ApiKey[] };
-    setKeys(data.keys ?? []);
+    if (isStaticExport) return;
+    const res = await fetchJsonSafe<{ keys?: ApiKey[] }>("/api/api-keys");
+    setKeys(res.data?.keys ?? []);
   }, []);
 
   React.useEffect(() => {
@@ -39,17 +40,23 @@ export default function ApiKeysPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/api-keys", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
-        body: JSON.stringify({ name }),
-      });
-      const data = (await res.json().catch(() => null)) as { key?: string; error?: { message?: string } };
-      if (!res.ok) {
+      if (isStaticExport) {
+        setError("Creating persistent API keys requires the hosted server runtime.");
+        return;
+      }
+      const { ok, data } = await fetchJsonSafe<{ key?: string; error?: { message?: string } }>(
+        "/api/api-keys",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
+          body: JSON.stringify({ name }),
+        },
+      );
+      if (!ok) {
         setError(data?.error?.message ?? "Could not create key");
         return;
       }
-      setCreated({ key: data.key ?? "", record: data.key ? { id: "", name, keyPrefix: data.key.slice(0, 12), lastUsedAt: undefined, revokedAt: undefined, createdAt: "" } : { id: "", name, keyPrefix: "", lastUsedAt: undefined, revokedAt: undefined, createdAt: "" } });
+      setCreated({ key: data?.key ?? "", record: data?.key ? { id: "", name, keyPrefix: data.key.slice(0, 12), lastUsedAt: undefined, revokedAt: undefined, createdAt: "" } : { id: "", name, keyPrefix: "", lastUsedAt: undefined, revokedAt: undefined, createdAt: "" } });
       setName("");
       await load();
     } finally {
@@ -58,7 +65,8 @@ export default function ApiKeysPage() {
   };
 
   const onRevoke = async (id: string) => {
-    const res = await fetch(`/api/api-keys/${id}`, { method: "DELETE" });
+    if (isStaticExport) return;
+    const res = await fetchJsonSafe(`/api/api-keys/${id}`, { method: "DELETE" });
     if (res.ok) await load();
   };
 
@@ -116,10 +124,4 @@ export default function ApiKeysPage() {
       )}
     </div>
   );
-}
-
-function getCsrfToken(): string {
-  if (typeof window === "undefined") return "";
-  const parts = document.cookie.split(";").map((p) => p.trim()).find((p) => p.startsWith("mcp_lock_csrf="));
-  return parts ? parts.split("=").slice(1).join("=") : "";
 }

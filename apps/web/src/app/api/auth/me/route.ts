@@ -8,6 +8,6 @@ export async function GET(request: Request) {
   }
   const { getDb } = await import("@/lib/db");
   const db = getDb();
-  const user = db.prepare("SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updatedAt FROM users WHERE id = ?").get(session.userId) as any;
+  const user = db.prepare("SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?").get(session.userId) as any;
   return NextResponse.json({ user: user ? { ...user, emailVerified: !!user.emailVerified } : null }, { status: 200 });
 }

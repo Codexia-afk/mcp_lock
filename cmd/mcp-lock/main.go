@@ -141,7 +141,15 @@ func observeCommand(args []string) int {
 	if len(c.Scenarios) == 0 && *autoScenarios {
 		fmt.Println("Auto-discovering tools from server...")
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		tools, err := scenariogen.DiscoverTools(ctx, "docker", append([]string{"run", "--rm", "-i"}, c.Image), nil, c.ProtocolMode)
+		runArgs := []string{
+			"run", "--rm", "--interactive", "--network", "none", "--read-only",
+			"--cap-drop", "ALL", "--security-opt", "no-new-privileges=true",
+			"--pids-limit", "64", "--memory", "256m", "--cpus", "1",
+			"--user", "65532:65532", "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m",
+			"--entrypoint", c.Entrypoint[0], c.Image,
+		}
+		runArgs = append(runArgs, c.Entrypoint[1:]...)
+		tools, err := scenariogen.DiscoverTools(ctx, "docker", runArgs, nil, c.ProtocolMode)
 		cancel()
 		if err == nil && len(tools) > 0 {
 			scenarios, genErr := scenariogen.SynthesizeStarterScenarios(tools)

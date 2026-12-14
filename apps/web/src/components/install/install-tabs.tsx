@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Apple, Linux, Windows } from "@/components/icons/brand-icons";
 
@@ -14,6 +15,17 @@ type OsType = (typeof OS_TABS)[number]["id"];
 
 export function InstallTabs() {
   const [os, setOs] = React.useState<OsType>("macos");
+
+  React.useEffect(() => {
+    const platform = (navigator.platform || navigator.userAgent || "").toLowerCase();
+    if (platform.includes("win")) {
+      setOs("windows");
+    } else if (platform.includes("linux") || platform.includes("x11")) {
+      setOs("linux");
+    } else if (platform.includes("mac") || platform.includes("darwin")) {
+      setOs("macos");
+    }
+  }, []);
 
   return (
     <div className="mt-12">
@@ -76,13 +88,13 @@ mcp-lock doctor`}</pre>
           <h3 className="font-semibold">Next steps</h3>
           <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-sm text-muted">
             <li>
-              Read the <a className="text-primary hover:underline" href="/docs/macos">macOS setup guide</a>.
+              Read the <Link className="text-primary hover:underline" href="/docs/macos">macOS setup guide</Link>.
             </li>
             <li>
               Run <code className="font-mono">mcp-lock doctor</code> and confirm <code className="font-mono">status: ready</code>.
             </li>
             <li>
-              Continue to <a className="text-primary hover:underline" href="/docs/first-scan">your first scan</a>.
+              Continue to <Link className="text-primary hover:underline" href="/docs/first-scan">your first scan</Link>.
             </li>
           </ol>
         </div>
@@ -122,10 +134,10 @@ mcp-lock doctor`}</pre>
           <h3 className="font-semibold">Next steps</h3>
           <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-sm text-muted">
             <li>
-              Read the <a className="text-primary hover:underline" href="/docs/linux">Linux setup guide</a>.
+              Read the <Link className="text-primary hover:underline" href="/docs/linux">Linux setup guide</Link>.
             </li>
             <li>
-              Continue to <a className="text-primary hover:underline" href="/docs/first-scan">your first scan</a>.
+              Continue to <Link className="text-primary hover:underline" href="/docs/first-scan">your first scan</Link>.
             </li>
           </ol>
         </div>
@@ -160,10 +172,10 @@ function WindowsPanel() {
           <h3 className="font-semibold">Next steps</h3>
           <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-sm text-muted">
             <li>
-              Read the <a className="text-primary hover:underline" href="/docs/windows">Windows setup guide</a>.
+              Read the <Link className="text-primary hover:underline" href="/docs/windows">Windows setup guide</Link>.
             </li>
             <li>
-              Continue to <a className="text-primary hover:underline" href="/docs/first-scan">your first scan</a>.
+              Continue to <Link className="text-primary hover:underline" href="/docs/first-scan">your first scan</Link>.
             </li>
           </ol>
         </div>

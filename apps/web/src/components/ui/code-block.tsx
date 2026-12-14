@@ -2,32 +2,12 @@
 
 import * as React from "react";
 import { Check, Copy } from "lucide-react";
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    try {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-}
+import { copyTextToClipboard } from "@/lib/client-utils";
 
 export function CodeBlock({ code, language, className, showCopy = true }: { code: string; language?: string; className?: string; showCopy?: boolean }) {
   const [copied, setCopied] = React.useState(false);
   const onCopy = async () => {
-    if (await copyText(code)) {
+    if (await copyTextToClipboard(code)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     }

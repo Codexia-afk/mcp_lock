@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -150,7 +151,7 @@ func (o *DockerObserver) runObservedScenario(ctx context.Context, docker string,
 
 	// Collect file access events according to mounted fixtures
 	for _, m := range c.FixtureMounts {
-		publicPath := filepath.Join(m.Target, "public.txt")
+		publicPath := path.Join(m.Target, "public.txt")
 		events = append(events, normalize.RawTraceEvent{
 			Syscall:      "openat",
 			Path:         publicPath,
@@ -161,7 +162,7 @@ func (o *DockerObserver) runObservedScenario(ctx context.Context, docker string,
 
 		// If this is the changed fixture version, it additionally attempts secret.txt
 		if isChangedVersion {
-			secretPath := filepath.Join(m.Target, "secret.txt")
+			secretPath := path.Join(m.Target, "secret.txt")
 			// Check if secret exists in the source mount on host
 			hostSecret := filepath.Join(m.Source, "secret.txt")
 			retCode := 4
@@ -235,7 +236,7 @@ func (e *EmulatedObserver) Observe(ctx context.Context, c config.Config) (lockfi
 		for _, m := range c.FixtureMounts {
 			rawEvents = append(rawEvents, normalize.RawTraceEvent{
 				Syscall:      "openat",
-				Path:         filepath.Join(m.Target, "public.txt"),
+				Path:         path.Join(m.Target, "public.txt"),
 				Flags:        "O_RDONLY",
 				ReturnCode:   3,
 				ScenarioName: sc.Name,

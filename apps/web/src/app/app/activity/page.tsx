@@ -4,6 +4,8 @@ import * as React from "react";
 import { Activity as ActivityIcon } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_EVENTS } from "@/lib/static-demo";
 
 interface AuditEvent {
   id: string;
@@ -20,9 +22,13 @@ export default function ActivityPage() {
 
   React.useEffect(() => {
     const load = async () => {
-      const res = await fetch("/api/activity");
-      const data = (await res.json()) as { events?: AuditEvent[] };
-      setEvents(data.events ?? []);
+      if (isStaticExport) {
+        setEvents(STATIC_SAMPLE_EVENTS);
+        setLoading(false);
+        return;
+      }
+      const res = await fetchJsonSafe<{ events?: AuditEvent[] }>("/api/activity");
+      setEvents(res.data?.events ?? []);
       setLoading(false);
     };
     void load();

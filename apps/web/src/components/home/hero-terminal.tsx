@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Play, RotateCcw, Check, Copy } from "lucide-react";
 import { Terminal } from "@/components/icons/brand-icons";
+import { copyTextToClipboard } from "@/lib/client-utils";
 
 const DEMO_STEPS = [
   {
@@ -49,10 +50,11 @@ export function HeroTerminal() {
     setActiveStep((prev) => (prev + 1) % DEMO_STEPS.length);
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(current.cmd.replace(/^\$\s*/, ""));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    if (await copyTextToClipboard(current.cmd.replace(/^\$\s*/, ""))) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   return (

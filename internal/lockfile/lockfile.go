@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"path"
@@ -194,7 +195,34 @@ func Save(path string, l Lock) error {
 		return err
 	}
 	// Evidence is immutable; a new scan must not silently replace prior evidence.
-	return os.Link(f.Name(), path)
+	if err := os.Link(f.Name(), path); err != nil {
+		if errors.Is(err, os.ErrExist) || errors.Is(err, fs.ErrExist) {
+			return err
+		}
+		if _, statErr := os.Lstat(path); statErr == nil {
+			return &os.PathError{Op: "save", Path: path, Err: fs.ErrExist}
+		} else if !errors.Is(statErr, fs.ErrNotExist) {
+			return err
+		}
+		// Fallback for filesystems without hardlink support (e.g., virtual/network mounts),
+		// using O_EXCL to preserve the non-overwrite guarantee atomically.
+		dst, openErr := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if openErr != nil {
+			return openErr
+		}
+		if _, writeErr := dst.Write(b); writeErr != nil {
+			_ = dst.Close()
+			_ = os.Remove(path)
+			return writeErr
+		}
+		if syncErr := dst.Sync(); syncErr != nil {
+			_ = dst.Close()
+			_ = os.Remove(path)
+			return syncErr
+		}
+		return dst.Close()
+	}
+	return nil
 }
 
 type Diff struct {

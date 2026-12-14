@@ -8,6 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Field, Label } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { fetchJsonSafe, getCsrfToken, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_PROJECT, STATIC_SAMPLE_SERVER } from "@/lib/static-demo";
 
 interface Server {
   id: string;
@@ -36,15 +38,18 @@ function ServersContent() {
   const [error, setError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
-    if (!workspaceId) return;
+    if (isStaticExport) {
+      setServers([STATIC_SAMPLE_SERVER]);
+      setProjects([{ id: STATIC_SAMPLE_PROJECT.id, name: STATIC_SAMPLE_PROJECT.name }]);
+      return;
+    }
+    const query = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : "";
     const [serversRes, projectsRes] = await Promise.all([
-      fetch(`/api/servers?workspaceId=${encodeURIComponent(workspaceId)}`),
-      fetch(`/api/projects?workspaceId=${encodeURIComponent(workspaceId)}`),
+      fetchJsonSafe<{ servers?: Server[] }>(`/api/servers${query}`),
+      fetchJsonSafe<{ projects?: Array<{ id: string; name: string }> }>(`/api/projects${query}`),
     ]);
-    const serversData = (await serversRes.json()) as { servers?: Server[] };
-    const projectsData = (await projectsRes.json()) as { projects?: Array<{ id: string; name: string }> };
-    setServers(serversData.servers ?? []);
-    setProjects(projectsData.projects ?? []);
+    if (serversRes.ok) setServers(serversRes.data?.servers ?? []);
+    if (projectsRes.ok) setProjects(projectsRes.data?.projects ?? []);
   }, [workspaceId]);
 
   React.useEffect(() => {
@@ -56,13 +61,27 @@ function ServersContent() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/servers", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
-        body: JSON.stringify({ name, packageName, version, source, projectId }),
-      });
-      const data = (await res.json().catch(() => null)) as { error?: { message?: string }; server?: Server };
-      if (!res.ok) {
+      if (isStaticExport) {
+        setServers((prev) => [
+          ...prev,
+          { id: `srv_demo_${Date.now().toString(36)}`, workspaceId: "ws_demo", projectId: projectId || firstProjectId, name, packageName, version, source, registeredAt: new Date().toISOString() },
+        ]);
+        setName("");
+        setPackageName("");
+        setVersion("");
+        setSource("");
+        setProjectId("");
+        return;
+      }
+      const { ok, data } = await fetchJsonSafe<{ error?: { message?: string }; server?: Server }>(
+        "/api/servers",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
+          body: JSON.stringify({ name, packageName, version, source, projectId: projectId || firstProjectId }),
+        },
+      );
+      if (!ok) {
         setError(data?.error?.message ?? "Could not register server");
         return;
       }
@@ -78,7 +97,11 @@ function ServersContent() {
   };
 
   const onDelete = async (id: string) => {
-    const res = await fetch(`/api/servers/${id}`, { method: "DELETE" });
+    if (isStaticExport) {
+      setServers((prev) => prev.filter((s) => s.id !== id));
+      return;
+    }
+    const res = await fetchJsonSafe(`/api/servers/${id}`, { method: "DELETE" });
     if (res.ok) await load();
   };
 
@@ -185,10 +208,4 @@ export default function ServersPage() {
       <ServersContent />
     </React.Suspense>
   );
-}
-
-function getCsrfToken(): string {
-  if (typeof window === "undefined") return "";
-  const parts = document.cookie.split(";").map((p) => p.trim()).find((p) => p.startsWith("mcp_lock_csrf="));
-  return parts ? parts.split("=").slice(1).join("=") : "";
 }

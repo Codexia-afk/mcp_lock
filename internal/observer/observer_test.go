@@ -50,6 +50,12 @@ func TestEmulatedObserverProducesValidLockfile(t *testing.T) {
 
 	var foundEntrypoint bool
 	for _, o := range lock.Observations {
+		if !strings.HasPrefix(o.Target, "/") {
+			t.Errorf("expected POSIX container path starting with '/', got %q", o.Target)
+		}
+		if strings.Contains(o.Target, "\\") {
+			t.Errorf("container path must not contain backslashes: %q", o.Target)
+		}
 		if o.Target == "/app/server" && o.Kind == "process.exec" {
 			foundEntrypoint = true
 		}

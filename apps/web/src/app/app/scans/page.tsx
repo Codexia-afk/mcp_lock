@@ -7,6 +7,8 @@ import { ScanLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_SCAN } from "@/lib/static-demo";
 
 interface Scan {
   id: string;
@@ -28,9 +30,15 @@ function ScansContent() {
 
   React.useEffect(() => {
     const load = async () => {
-      const res = await fetch(`/api/scans${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ""}`);
-      const data = (await res.json()) as { scans?: Scan[] };
-      setScans(data.scans ?? []);
+      if (isStaticExport) {
+        setScans([STATIC_SAMPLE_SCAN]);
+        setLoading(false);
+        return;
+      }
+      const res = await fetchJsonSafe<{ scans?: Scan[] }>(
+        `/api/scans${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ""}`,
+      );
+      setScans(res.data?.scans ?? []);
       setLoading(false);
     };
     void load();

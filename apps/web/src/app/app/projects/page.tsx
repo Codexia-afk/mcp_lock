@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Field, Label } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { fetchJsonSafe, getCsrfToken, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_PROJECT } from "@/lib/static-demo";
 
 interface Project {
   id: string;
@@ -29,10 +31,15 @@ function ProjectsContent() {
   const [error, setError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
-    if (!workspaceId) return;
-    const res = await fetch(`/api/projects?workspaceId=${encodeURIComponent(workspaceId)}`);
-    const data = (await res.json()) as { projects?: Project[] };
-    setProjects(data.projects ?? []);
+    if (isStaticExport) {
+      setProjects([STATIC_SAMPLE_PROJECT]);
+      return;
+    }
+    const query = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : "";
+    const { ok, data } = await fetchJsonSafe<{ projects?: Project[] }>(`/api/projects${query}`);
+    if (ok) {
+      setProjects(data?.projects ?? []);
+    }
   }, [workspaceId]);
 
   React.useEffect(() => {
@@ -44,13 +51,24 @@ function ProjectsContent() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/projects", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
-        body: JSON.stringify({ name, description }),
-      });
-      const data = (await res.json().catch(() => null)) as { error?: { message?: string }; project?: Project };
-      if (!res.ok) {
+      if (isStaticExport) {
+        setProjects((prev) => [
+          ...prev,
+          { id: `pr_demo_${Date.now().toString(36)}`, workspaceId: "ws_demo", name, description, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        ]);
+        setName("");
+        setDescription("");
+        return;
+      }
+      const { ok, data } = await fetchJsonSafe<{ error?: { message?: string }; project?: Project }>(
+        "/api/projects",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
+          body: JSON.stringify({ name, description }),
+        },
+      );
+      if (!ok) {
         setError(data?.error?.message ?? "Could not create project");
         return;
       }
@@ -63,7 +81,11 @@ function ProjectsContent() {
   };
 
   const onDelete = async (id: string) => {
-    const res = await fetch(`/api/projects/${id}`, {
+    if (isStaticExport) {
+      setProjects((prev) => prev.filter((p) => p.id !== id));
+      return;
+    }
+    const res = await fetchJsonSafe(`/api/projects/${id}`, {
       method: "DELETE",
       headers: { "content-type": "application/json", "x-csrf-token": getCsrfToken() },
       body: JSON.stringify({ id }),
@@ -144,10 +166,4 @@ export default function ProjectsPage() {
       <ProjectsContent />
     </React.Suspense>
   );
-}
-
-function getCsrfToken(): string {
-  if (typeof window === "undefined") return "";
-  const parts = document.cookie.split(";").map((p) => p.trim()).find((p) => p.startsWith("mcp_lock_csrf="));
-  return parts ? parts.split("=").slice(1).join("=") : "";
 }
