@@ -16,15 +16,15 @@ export interface BrandBadgeProps {
  * Smoothly transitions when users toggle between light and dark themes.
  */
 export function BrandBadge({ className, size = "md" }: BrandBadgeProps) {
-  const sizeClasses = size === "sm" ? "size-7 rounded-md" : "size-8 rounded-lg";
+  const sizeClasses = size === "sm" ? "size-7 rounded-sm" : "size-8 rounded-sm";
   const iconSizeClasses = size === "sm" ? "size-3.5" : "size-4";
 
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center transition-all duration-200",
-        "bg-white border border-line shadow-sm text-[#15803d]",
-        "dark:bg-[#151d28] dark:border-white/10 dark:text-signal dark:shadow-[0_0_12px_rgba(184,245,104,0.12)]",
+        "flex shrink-0 items-center justify-center transition-colors duration-200",
+        "border border-line bg-surface text-primary shadow-sm",
+        "dark:bg-[#121418] dark:border-line dark:text-primary",
         sizeClasses,
         className,
       )}
@@ -39,7 +39,7 @@ export function BrandLogo({ className, size = "md" }: BrandBadgeProps) {
   return (
     <div className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandBadge size={size} />
-      <span className="text-lg font-bold tracking-tight text-ink transition-colors duration-200">
+      <span className="font-mono text-base font-semibold tracking-tight text-ink transition-colors duration-200">
         mcp-lock
       </span>
     </div>
