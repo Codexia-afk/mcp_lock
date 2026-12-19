@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"mcp-lock/internal/config"
@@ -49,7 +50,7 @@ func DockerArgs(c config.Config) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if resolved != abs {
+		if !pathsEqualHost(resolved, abs) {
 			return nil, fmt.Errorf("fixture source %q contains a symlink", m.Source)
 		}
 		args = append(args, "--mount", "type=bind,source="+abs+",target="+m.Target+",readonly")
@@ -79,4 +80,12 @@ func CheckScenario(ctx context.Context, c config.Config, sc mcpclient.Scenario) 
 		return mcpclient.Result{}, errors.New("Docker daemon must run Linux containers")
 	}
 	return mcpclient.RunStdioProcess(ctx, docker, args, nil, c.ProtocolMode, sc)
+}
+
+func pathsEqualHost(a, b string) bool {
+	if runtime.GOOS == "windows" {
+		// Windows drive letters can differ in case between filepath.Abs and filepath.EvalSymlinks.
+		return strings.EqualFold(filepath.Clean(a), filepath.Clean(b))
+	}
+	return a == b
 }

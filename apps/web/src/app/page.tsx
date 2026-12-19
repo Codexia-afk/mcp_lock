@@ -16,11 +16,10 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
-import { Github } from "@/components/icons/brand-icons";
-import { HeroTerminal } from "@/components/home/hero-terminal";
+import { HeroContainment } from "@/components/home/hero-containment";
 
 export const metadata: Metadata = {
-  title: "mcp-lock — Know what your AI tools actually do",
+  title: "mcp-lock — Don't trust the description. Watch the behavior.",
   description:
     "Behavioral evidence, reviewed permission lockfiles, and author-side trust for Model Context Protocol (MCP) servers.",
 };
@@ -35,79 +34,8 @@ const EMPIRICAL_DATA = [
 export default function HomePage() {
   return (
     <div className="space-y-24 pb-24">
-      {/* 1. Hero Section */}
-      <section className="relative overflow-hidden pt-12 md:pt-20">
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_70%_0%,rgba(56,91,255,0.12),transparent)]"
-          aria-hidden="true"
-        />
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted shadow-sm">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal opacity-75" />
-                  <span className="relative inline-flex size-2 rounded-full bg-signal" />
-                </span>
-                <span>Open-Source Behavioral Lockfile Engine for MCP</span>
-              </div>
-              <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
-                Know what your AI tools{" "}
-                <span className="text-primary underline decoration-signal decoration-wavy decoration-2 underline-offset-8">
-                  actually do
-                </span>
-                .
-              </h1>
-              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl">
-                An MCP server can do far more than its tool descriptions reveal.{" "}
-                <strong className="font-semibold text-ink">mcp-lock</strong> executes servers inside an isolated
-                Linux sandbox, records raw OS operations into a versioned <code className="rounded bg-inset px-1.5 py-0.5 font-mono text-xs font-semibold text-ink">behavior.lock</code>, and flags unexpected permission expansions before they reach production.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/install"
-                  className="inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-6 text-base font-semibold text-white shadow-md transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  Install CLI <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/how-it-works"
-                  className="inline-flex h-12 items-center gap-2 rounded-lg border border-line bg-surface px-6 text-base font-semibold text-ink shadow-sm transition-colors hover:bg-inset"
-                >
-                  How It Works
-                </Link>
-                <Link
-                  href="/app"
-                  className="inline-flex h-12 items-center gap-2 rounded-lg border border-line bg-surface px-5 text-base font-semibold text-ink shadow-sm transition-colors hover:bg-inset"
-                >
-                  Open Dashboard
-                </Link>
-                <a
-                  href="https://github.com/Codexia-afk/mcp_lock"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-12 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-muted transition-colors hover:text-ink"
-                >
-                  <Github className="size-5" /> GitHub
-                </a>
-              </div>
-              <div className="mt-8 flex flex-wrap items-center gap-6 text-xs text-muted">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4 text-signal" /> Apache 2.0 Licensed
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4 text-signal" /> Linux Container Sandbox
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4 text-signal" /> Zero-Friction npx/uvx Wrap
-                </span>
-              </div>
-            </div>
-
-            <HeroTerminal />
-          </div>
-        </div>
-      </section>
+      {/* 1. Hero Section: The Containment Cell */}
+      <HeroContainment />
 
       {/* 2. The Visibility Gap */}
       <section className="border-y border-line bg-surface/50 py-20">
@@ -283,7 +211,7 @@ export default function HomePage() {
         <div className="rounded-2xl border border-line bg-gradient-to-b from-surface to-inset/30 p-8 sm:p-12 shadow-sm">
           <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal/20 px-3 py-1 font-mono text-xs font-semibold text-[#1e5c10]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-signal/20 px-3 py-1 font-mono text-xs font-semibold text-[#1e5c10] dark:text-signal">
                 Maintainer-First Proof of Innocence
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">

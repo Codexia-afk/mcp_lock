@@ -135,6 +135,7 @@ describe("Database and Queries with SQLite", () => {
     expect(diff.comparable).toBe(true);
     expect(report.status).toBe("review");
     expect(report.addedCount).toBe(1);
+    expect(listDiffs(ws.id)).toHaveLength(1);
 
     const policy = createPolicy(ws.id, {
       schemaVersion: "1",

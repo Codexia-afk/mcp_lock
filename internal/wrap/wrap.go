@@ -105,6 +105,7 @@ func (s *TargetSpec) GenerateDockerfile() (string, []string, error) {
 		// Install package globally in the isolated build container
 		df := fmt.Sprintf(`FROM %s
 WORKDIR /app
+ENV HOME=/tmp npm_config_cache=/tmp/.npm
 RUN npm install -g %s
 USER 65532:65532
 ENTRYPOINT ["npx", "-y", "%s"]
@@ -115,6 +116,7 @@ ENTRYPOINT ["npx", "-y", "%s"]
 	case KindUVX:
 		df := fmt.Sprintf(`FROM %s
 WORKDIR /app
+ENV HOME=/tmp PIP_CACHE_DIR=/tmp/.pip
 RUN pip install --no-cache-dir %s
 USER 65532:65532
 ENTRYPOINT ["%s"]

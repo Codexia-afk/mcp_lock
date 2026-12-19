@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
 
 export function WaitlistForm() {
   const [email, setEmail] = React.useState("");
@@ -10,11 +11,16 @@ export function WaitlistForm() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       setError("Enter a valid email address.");
       return;
     }
-    const res = await fetch("/api/waitlist", {
+    if (isStaticExport) {
+      setError("Waitlist persistence requires the hosted server deployment.");
+      return;
+    }
+    const res = await fetchJsonSafe("/api/waitlist", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, source: "pricing" }),
@@ -27,7 +33,7 @@ export function WaitlistForm() {
   };
 
   if (submitted) {
-    return <p className="mt-4 rounded-lg bg-signal/10 px-4 py-3 text-sm font-medium text-[#2f7a1e]">Thanks — your waitlist request was saved.</p>;
+    return <p className="mt-4 rounded-lg bg-signal/10 px-4 py-3 text-sm font-medium text-[#2f7a1e] dark:text-signal">Thanks — your waitlist request was saved.</p>;
   }
 
   return (

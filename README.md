@@ -3,8 +3,9 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![mcp-lock: verified behavior](https://img.shields.io/badge/mcp--lock-verified_behavior-2ea44f?logo=shield)](docs/BADGE.md)
 [![Go Version](https://img.shields.io/badge/go-1.26+-00ADD8?logo=go)](go.mod)
-[![MCP Spec](https://img.shields.io/badge/MCP-2026--07--28-6f42c1)](https://modelcontextprotocol.io)
+[![Web Platform](https://img.shields.io/badge/Web_Platform-Next.js_15-black?logo=next.js)](apps/web)
 [![CI](https://github.com/Codexia-afk/mcp_lock/actions/workflows/ci.yml/badge.svg)](https://github.com/Codexia-afk/mcp_lock/actions/workflows/ci.yml)
+[![Pages Deployment](https://github.com/Codexia-afk/mcp_lock/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Codexia-afk/mcp_lock/actions/workflows/deploy-pages.yml)
 
 **Behavioral evidence, reviewed permission lockfiles, and author-side trust for Model Context Protocol (MCP) servers.**
 
@@ -95,6 +96,25 @@ mcp-lock policy assess --policy approved-policy.json --lock candidate.lock --all
 
 # 5. Generate maintainer trust badge and README summary
 mcp-lock badge --lock behavior.lock
+```
+
+---
+
+## Web Developer Platform & SaaS Portal
+
+`mcp-lock` includes a full-featured developer portal and dashboard in `apps/web/` for engineering and security teams to monitor, audit, and compare behavioral evidence in real time:
+
+- **Interactive Dashboard:** Manage registered MCP servers, inspect scan traces, and propose or approve security policies.
+- **Visual Semantic Diff:** Side-by-side behavioral comparison between baseline and candidate lockfiles.
+- **Dark, Light & System Themes:** Smooth theme-switching with high-contrast accessibility.
+- **GitHub Pages Ready:** Automated static export pipeline (`npm run build:pages`) deployed via GitHub Actions.
+
+```sh
+# Run web developer platform locally
+cd apps/web
+npm install
+npm run dev
+# Open http://localhost:3000
 ```
 
 ---

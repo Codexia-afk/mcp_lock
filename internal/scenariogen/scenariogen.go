@@ -1,6 +1,7 @@
 package scenariogen
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -179,16 +180,25 @@ func DiscoverTools(ctx context.Context, executable string, args []string, env []
 	if err != nil {
 		return nil, err
 	}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
 	defer func() {
-		_ = cmd.Process.Kill()
+		_ = stdin.Close()
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
 		_ = cmd.Wait()
 	}()
 
 	session := mcpclient.New(stdin, stdout)
 	if _, err := session.Connect(mode); err != nil {
+		errMsg := strings.TrimSpace(stderr.String())
+		if errMsg != "" {
+			return nil, fmt.Errorf("connecting to MCP server: %w (%s)", err, errMsg)
+		}
 		return nil, fmt.Errorf("connecting to MCP server: %w", err)
 	}
 
@@ -205,14 +215,6 @@ func DiscoverTools(ctx context.Context, executable string, args []string, env []
 
 // queryToolsList invokes tools/list on the session and returns advertised tools with schemas.
 func queryToolsList(s *mcpclient.Session, out any) error {
-	// Call tools/list with modern or legacy fallback
-	type toolQueryReq struct {
-		JSONRPC string         `json:"jsonrpc"`
-		ID      int            `json:"id"`
-		Method  string         `json:"method"`
-		Params  map[string]any `json:"params"`
-	}
-	// We can use session's tools list logic or custom query
 	return s.ListToolsRaw(out)
 }
 

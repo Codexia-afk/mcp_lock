@@ -36,7 +36,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Update DOM classes and listen to system preference changes
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -68,8 +68,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    mediaQuery.addEventListener("change", handleSystemChange);
-    return () => mediaQuery.removeEventListener("change", handleSystemChange);
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", handleSystemChange);
+      return () => mediaQuery.removeEventListener("change", handleSystemChange);
+    }
+    mediaQuery.addListener?.(handleSystemChange);
+    return () => mediaQuery.removeListener?.(handleSystemChange);
   }, [theme, mounted]);
 
   const setTheme = React.useCallback((nextTheme: Theme) => {

@@ -6,6 +6,7 @@ import { BrandBadge } from "@/components/brand/brand-badge";
 import { getSessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { SignOutButton } from "@/components/app/sign-out-button";
+import { AppMobileNav } from "@/components/app/app-mobile-nav";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const NAV = [
@@ -16,12 +17,16 @@ const NAV = [
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSessionUser({ headers: await headers() });
-  if (!session) {
-    redirect("/auth/signin");
+  let user: any = { name: "Developer", email: "developer@mcplock.tech" };
+
+  if (process.env.NEXT_PUBLIC_STATIC_EXPORT !== "true") {
+    const session = await getSessionUser({ headers: await headers() });
+    if (!session) {
+      redirect("/auth/signin");
+    }
+    const db = getDb();
+    user = db.prepare("SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?").get(session.userId) as any;
   }
-  const db = getDb();
-  const user = db.prepare("SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?").get(session.userId) as any;
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -52,7 +57,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </aside>
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 border-b border-line bg-canvas/80 backdrop-blur-md">
-            <div className="flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
+            <div className="relative flex h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
+              <AppMobileNav />
               <Link href="/app" className="flex items-center gap-2 lg:hidden" aria-label="mcp-lock home">
                 <BrandBadge size="sm" />
                 <span className="text-base font-bold tracking-tight text-ink">mcp-lock</span>

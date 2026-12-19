@@ -5,17 +5,17 @@ type Variant = "default" | "secondary" | "outline" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const variantClasses: Record<Variant, string> = {
-  default: "bg-primary text-white hover:bg-primary-hover shadow-sm",
-  secondary: "bg-primary-soft text-primary-hover hover:bg-primary-soft/80",
-  outline: "border border-line bg-surface text-ink hover:border-ink/20 hover:bg-inset",
+  default: "bg-primary text-[var(--color-primary-ink)] hover:bg-primary-hover shadow-sm",
+  secondary: "bg-primary-soft text-primary hover:bg-primary/20",
+  outline: "border border-line bg-surface text-ink hover:border-primary/50 hover:bg-inset",
   ghost: "text-ink hover:bg-inset",
   danger: "bg-critical text-white hover:bg-critical/90",
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: "h-8 rounded-md px-3 text-xs font-medium",
-  md: "h-10 rounded-md px-4 text-sm font-medium",
-  lg: "h-12 rounded-lg px-6 text-base font-semibold",
+  sm: "min-h-8 rounded-sm px-3 py-1.5 text-xs font-mono font-medium",
+  md: "min-h-10 rounded-sm px-4 py-2 text-sm font-medium",
+  lg: "min-h-12 rounded-sm px-6 py-2.5 text-base font-semibold",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

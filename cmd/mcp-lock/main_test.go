@@ -391,3 +391,118 @@ func TestPolicyCommandsJson(t *testing.T) {
 		t.Fatalf("unexpected policy assessment JSON: %+v", assessment)
 	}
 }
+
+func TestVersionAndHelpCommands(t *testing.T) {
+	stdout := captureStdout(t, func() {
+		if got := run([]string{"version"}); got != 0 {
+			t.Fatalf("expected version exit code 0, got %d", got)
+		}
+	})
+	if !strings.Contains(stdout, version) {
+		t.Fatalf("expected version output to contain %q, got %q", version, stdout)
+	}
+
+	for _, flag := range [][]string{{"help"}, {"--help"}, {"-h"}} {
+		if got := run(flag); got != 0 {
+			t.Fatalf("expected %v to exit 0, got %d", flag, got)
+		}
+	}
+
+	if got := run([]string{}); got != 3 {
+		t.Fatalf("expected empty args to exit 3, got %d", got)
+	}
+
+	if got := run([]string{"invalid_command_xyz"}); got != 3 {
+		t.Fatalf("expected unknown command to exit 3, got %d", got)
+	}
+}
+
+func TestValidateCommand(t *testing.T) {
+	root := t.TempDir()
+	validPath := filepath.Join(root, "valid.lock")
+	incompletePath := filepath.Join(root, "incomplete.lock")
+
+	digest := "sha256:" + strings.Repeat("a", 64)
+	zero := 0
+	one := 1
+
+	completeLock := lockfile.Lock{
+		SchemaVersion:  "1",
+		Server:         lockfile.Server{ImageDigest: digest, Entrypoint: []string{"/app/server"}},
+		Protocol:       lockfile.Protocol{Version: "2026-07-28", Transport: "stdio"},
+		ScenarioSuite:  lockfile.ScenarioSuite{Digest: digest, FixtureDigest: digest, Completed: 1, Total: 1},
+		Environment:    lockfile.Environment{ImageDigest: digest, Kernel: "linux", Arch: "amd64"},
+		Observer:       lockfile.Observer{Backend: "test", Version: "1", LostEvents: &zero, Status: "complete"},
+		Observations:   []lockfile.Observation{{Kind: "file.read", Target: "/fixtures/public.txt", Outcome: "allowed", Scenario: "read", Count: 1}},
+		EvidenceDigest: digest,
+	}
+
+	if err := lockfile.Save(validPath, completeLock); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Valid complete lockfile exits 0
+	stdout := captureStdout(t, func() {
+		if got := run([]string{"validate", "--lock", validPath}); got != 0 {
+			t.Fatalf("expected validate complete lockfile to exit 0, got %d", got)
+		}
+	})
+	if !strings.Contains(stdout, "valid complete lockfile") {
+		t.Fatalf("expected output 'valid complete lockfile', got %q", stdout)
+	}
+
+	// 2. Incomplete lockfile exits 4
+	incompleteLock := completeLock
+	incompleteLock.Observer.Status = "incomplete"
+	incompleteLock.Observer.LostEvents = &one
+	if err := lockfile.Save(incompletePath, incompleteLock); err != nil {
+		t.Fatal(err)
+	}
+	if got := run([]string{"validate", "--lock", incompletePath}); got != 4 {
+		t.Fatalf("expected validate incomplete lockfile to exit 4, got %d", got)
+	}
+
+	// 3. Missing flags or nonexistent file exits 3
+	if got := run([]string{"validate"}); got != 3 {
+		t.Fatalf("expected validate without flags to exit 3, got %d", got)
+	}
+	if got := run([]string{"validate", "--lock", filepath.Join(root, "nonexistent.lock")}); got != 3 {
+		t.Fatalf("expected validate nonexistent file to exit 3, got %d", got)
+	}
+}
+
+func TestInitCommand(t *testing.T) {
+	root := t.TempDir()
+	outConfig := filepath.Join(root, "starter-config.json")
+	customImage := "sha256:" + strings.Repeat("c", 64)
+
+	if got := run([]string{"init", "--image", customImage, "--out", outConfig}); got != 0 {
+		t.Fatalf("expected init command to exit 0, got %d", got)
+	}
+
+	c, err := config.Load(outConfig)
+	if err != nil {
+		t.Fatalf("loading initialized config: %v", err)
+	}
+	if c.Image != customImage {
+		t.Fatalf("expected image %q, got %q", customImage, c.Image)
+	}
+	if len(c.Scenarios) == 0 {
+		t.Fatalf("expected starter scenarios to be generated")
+	}
+}
+
+func TestScenarioCommandValidation(t *testing.T) {
+	if got := run([]string{"scenario"}); got != 3 {
+		t.Fatalf("expected scenario without subcommand to exit 3, got %d", got)
+	}
+	if got := run([]string{"scenario", "unknown"}); got != 3 {
+		t.Fatalf("expected scenario unknown to exit 3, got %d", got)
+	}
+	if got := run([]string{"scenario", "check"}); got != 3 {
+		t.Fatalf("expected scenario check without --config to exit 3, got %d", got)
+	}
+	if got := run([]string{"scenario", "generate"}); got != 3 {
+		t.Fatalf("expected scenario generate without arguments to exit 3, got %d", got)
+	}
+}

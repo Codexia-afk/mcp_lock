@@ -4,6 +4,8 @@ import * as React from "react";
 import { FileLock2 } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_LOCKFILES } from "@/lib/static-demo";
 
 interface Lockfile {
   id: string;
@@ -28,9 +30,13 @@ export default function LockfilesPage() {
 
   React.useEffect(() => {
     const load = async () => {
-      const res = await fetch("/api/lockfiles");
-      const data = (await res.json()) as { lockfiles?: Lockfile[] };
-      setLockfiles(data.lockfiles ?? []);
+      if (isStaticExport) {
+        setLockfiles(STATIC_SAMPLE_LOCKFILES);
+        setLoading(false);
+        return;
+      }
+      const res = await fetchJsonSafe<{ lockfiles?: Lockfile[] }>("/api/lockfiles");
+      setLockfiles(res.data?.lockfiles ?? []);
       setLoading(false);
     };
     void load();

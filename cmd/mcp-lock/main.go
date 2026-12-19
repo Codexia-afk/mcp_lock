@@ -91,15 +91,15 @@ func doctor() int {
 		fmt.Fprintln(os.Stderr, "Docker CLI unavailable")
 		return 5
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, "info", "--format", "{{.OSType}} {{.ServerVersion}}")
-	output, err := cmd.Output()
+	output, err := cmd.CombinedOutput()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Docker daemon unavailable")
+		fmt.Fprintf(os.Stderr, "Docker daemon unavailable: %v\n%s\n", err, string(output))
 		return 5
 	}
-	fmt.Printf("Docker daemon: %s", output)
+	fmt.Printf("Docker daemon: %s\n", strings.TrimSpace(string(output)))
 	if !strings.HasPrefix(string(output), "linux ") {
 		fmt.Fprintln(os.Stderr, "Linux Docker daemon required")
 		return 5
@@ -141,7 +141,15 @@ func observeCommand(args []string) int {
 	if len(c.Scenarios) == 0 && *autoScenarios {
 		fmt.Println("Auto-discovering tools from server...")
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		tools, err := scenariogen.DiscoverTools(ctx, "docker", append([]string{"run", "--rm", "-i"}, c.Image), nil, c.ProtocolMode)
+		runArgs := []string{
+			"run", "--rm", "--interactive", "--network", "none", "--read-only",
+			"--cap-drop", "ALL", "--security-opt", "no-new-privileges=true",
+			"--pids-limit", "64", "--memory", "256m", "--cpus", "1",
+			"--user", "65532:65532", "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m",
+			"--entrypoint", c.Entrypoint[0], c.Image,
+		}
+		runArgs = append(runArgs, c.Entrypoint[1:]...)
+		tools, err := scenariogen.DiscoverTools(ctx, "docker", runArgs, nil, c.ProtocolMode)
 		cancel()
 		if err == nil && len(tools) > 0 {
 			scenarios, genErr := scenariogen.SynthesizeStarterScenarios(tools)

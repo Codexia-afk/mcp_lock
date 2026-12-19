@@ -7,6 +7,8 @@ import { ScanLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
+import { fetchJsonSafe, isStaticExport } from "@/lib/client-utils";
+import { STATIC_SAMPLE_SCAN } from "@/lib/static-demo";
 
 interface Scan {
   id: string;
@@ -20,7 +22,7 @@ interface Scan {
   events: Array<{ kind: string; target: string; outcome: string; scenario: string; count: number }>;
 }
 
-export default function ScansPage() {
+function ScansContent() {
   const searchParams = useSearchParams();
   const workspaceId = searchParams.get("workspaceId") ?? "";
   const [scans, setScans] = React.useState<Scan[]>([]);
@@ -28,9 +30,15 @@ export default function ScansPage() {
 
   React.useEffect(() => {
     const load = async () => {
-      const res = await fetch(`/api/scans${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ""}`);
-      const data = (await res.json()) as { scans?: Scan[] };
-      setScans(data.scans ?? []);
+      if (isStaticExport) {
+        setScans([STATIC_SAMPLE_SCAN]);
+        setLoading(false);
+        return;
+      }
+      const res = await fetchJsonSafe<{ scans?: Scan[] }>(
+        `/api/scans${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ""}`,
+      );
+      setScans(res.data?.scans ?? []);
       setLoading(false);
     };
     void load();
@@ -71,5 +79,13 @@ export default function ScansPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ScansPage() {
+  return (
+    <React.Suspense fallback={<div className="space-y-6"><Skeleton className="h-8 w-56" /><SkeletonText lines={4} /></div>}>
+      <ScansContent />
+    </React.Suspense>
   );
 }

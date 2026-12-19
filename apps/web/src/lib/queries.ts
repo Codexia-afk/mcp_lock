@@ -81,7 +81,7 @@ export function deleteProject(projectId: string): boolean {
   const diffsToDelete = lockfilesToDelete.length
     ? (db.prepare(`SELECT id FROM diffs WHERE baseline_lock_id IN (${lockfilesToDelete.map(() => "?").join(",")}) OR candidate_lock_id IN (${lockfilesToDelete.map(() => "?").join(",")})`).all(...lockfilesToDelete, ...lockfilesToDelete) as any[]).map((d) => d.id)
     : [];
-  for (const s of scansToDelete) deleteWhere("scans", "server_id = ?", [s]);
+  for (const s of scansToDelete) deleteWhere("scans", "id = ?", [s]);
   for (const l of lockfilesToDelete) deleteWhere("lockfiles", "id = ?", [l]);
   for (const d of diffsToDelete) deleteWhere("diffs", "id = ?", [d]);
   for (const s of serverIds) deleteWhere("servers", "id = ?", [s]);
@@ -195,10 +195,37 @@ export function createDiff(baselineLockId: string, candidateLockId: string, auto
   return { diff, report, id };
 }
 
+export function listDiffs(workspaceId?: string) {
+  const db = getDb();
+  const rows = workspaceId
+    ? (db
+        .prepare(
+          `SELECT d.* FROM diffs d
+           JOIN lockfiles l ON l.id = d.baseline_lock_id
+           JOIN servers s ON s.id = l.server_id
+           WHERE s.workspace_id = ?
+           ORDER BY d.created_at DESC`,
+        )
+        .all(workspaceId) as any[])
+    : (db.prepare("SELECT * FROM diffs ORDER BY created_at DESC").all() as any[]);
+  return rows.map((r) => ({
+    id: r.id as string,
+    baselineLockId: r.baseline_lock_id as string,
+    candidateLockId: r.candidate_lock_id as string,
+    added: JSON.parse(r.added ?? "[]") as Observation[],
+    removed: JSON.parse(r.removed ?? "[]") as Observation[],
+    status: r.status as string,
+    identityChanged: !!r.identity_changed,
+    autoApproveNarrower: !!r.auto_approve_narrower,
+    createdAt: r.created_at as string,
+  }));
+}
+
 export function listPolicies(workspaceId: string): Policy[] {
   const db = getDb();
   const rows = db.prepare("SELECT * FROM policies WHERE workspace_id = ? ORDER BY updated_at DESC").all(workspaceId) as any[];
   return rows.map((r) => ({
+    id: r.id,
     schemaVersion: "1",
     status: r.status,
     serverImageDigest: r.server_image_digest,
@@ -217,6 +244,7 @@ export function getPolicyForWorkspace(id: string, workspaceId: string): Policy |
   const row = db.prepare("SELECT * FROM policies WHERE id = ? AND workspace_id = ?").get(id, workspaceId) as any;
   if (!row) return null;
   return {
+    id: row.id,
     schemaVersion: "1",
     status: row.status,
     serverImageDigest: row.server_image_digest,

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Github } from "@/components/icons/brand-icons";
 import { Button } from "@/components/ui/button";
 import { Input, Field, Label } from "@/components/ui/input";
+import { fetchJsonSafe, isStaticExport, withBasePath } from "@/lib/client-utils";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -19,16 +20,21 @@ export default function SignInPage() {
     setBusy(true);
     setError(null);
     try {
-      const csrfRes = await fetch("/api/auth/csrf");
-      const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
-      const res = await fetch("/api/auth/signin/email", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-csrf-token": csrfToken },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | { ok?: boolean };
-      if (!res.ok) {
-        setError(data && "error" in data ? data.error?.message ?? "Sign-in failed" : "Sign-in failed");
+      if (isStaticExport) {
+        setError("Account sign-in requires the Node/SQLite server runtime. Use Overview / Dashboard preview instead.");
+        return;
+      }
+      const csrf = await fetchJsonSafe<{ csrfToken: string }>("/api/auth/csrf");
+      const { ok, data } = await fetchJsonSafe<{ error?: { message?: string }; ok?: boolean }>(
+        "/api/auth/signin/email",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-csrf-token": csrf.data?.csrfToken ?? "" },
+          body: JSON.stringify({ email, password }),
+        },
+      );
+      if (!ok) {
+        setError(data?.error?.message ?? "Sign-in failed");
         return;
       }
       router.push("/app");
@@ -59,7 +65,7 @@ export default function SignInPage() {
         </form>
         <div className="mt-4">
           <a
-            href="/api/auth/signin/github"
+            href={withBasePath("/api/auth/signin/github")}
             className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface text-sm font-medium text-ink transition-colors hover:bg-inset"
           >
             <Github className="size-4" /> Continue with GitHub

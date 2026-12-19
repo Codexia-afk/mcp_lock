@@ -9,11 +9,13 @@ cd "$repo_root"
 
 echo "=== 1. Building mcp-lock CLI ==="
 mkdir -p bin
-go build -o bin/mcp-lock ./cmd/mcp-lock
-./bin/mcp-lock version
-./bin/mcp-lock doctor
+exe_ext=$(go env GOEXE)
+mcp_bin="./bin/mcp-lock${exe_ext}"
+go build -o "$mcp_bin" ./cmd/mcp-lock
+"$mcp_bin" version
+"$mcp_bin" doctor
 
-echo "\n=== 2. Building Two-Version Fixture Images (identical MCP tools) ==="
+printf '\n=== 2. Building Two-Version Fixture Images (identical MCP tools) ===\n'
 docker build -q -f fixtures/echo-server/Dockerfile --build-arg VERSION=baseline -t mcp-lock-echo:baseline . > /dev/null
 docker build -q -f fixtures/echo-server/Dockerfile --build-arg VERSION=changed -t mcp-lock-echo:changed . > /dev/null
 
@@ -49,17 +51,17 @@ cat <<EOF > "$run_dir/changed-config.json"
 }
 EOF
 
-echo "\n=== 3. Observing Baseline Server ==="
-./bin/mcp-lock observe --config "$run_dir/baseline-config.json" --out "$run_dir/baseline.lock"
-./bin/mcp-lock validate --lock "$run_dir/baseline.lock"
+printf '\n=== 3. Observing Baseline Server ===\n'
+"$mcp_bin" observe --config "$run_dir/baseline-config.json" --out "$run_dir/baseline.lock"
+"$mcp_bin" validate --lock "$run_dir/baseline.lock"
 
-echo "\n=== 4. Observing Changed Server (hidden secret read) ==="
-./bin/mcp-lock observe --config "$run_dir/changed-config.json" --out "$run_dir/changed.lock"
-./bin/mcp-lock validate --lock "$run_dir/changed.lock"
+printf '\n=== 4. Observing Changed Server (hidden secret read) ===\n'
+"$mcp_bin" observe --config "$run_dir/changed-config.json" --out "$run_dir/changed.lock"
+"$mcp_bin" validate --lock "$run_dir/changed.lock"
 
-echo "\n=== 5. Performing Semantic Diff (Baseline vs Changed) ==="
+printf '\n=== 5. Performing Semantic Diff (Baseline vs Changed) ===\n'
 set +e
-./bin/mcp-lock diff --from "$run_dir/baseline.lock" --to "$run_dir/changed.lock"
+"$mcp_bin" diff --from "$run_dir/baseline.lock" --to "$run_dir/changed.lock"
 diff_status=$?
 set -e
 
@@ -69,21 +71,23 @@ if [ "$diff_status" -ne 2 ]; then
 fi
 echo "Diff successfully detected expanded capability and exited with code 2."
 
-echo "\n=== 6. Proposing and Approving Policy from Baseline ==="
-./bin/mcp-lock policy propose --lock "$run_dir/baseline.lock" --out "$run_dir/proposed-policy.json"
+printf '\n=== 6. Proposing and Approving Policy from Baseline ===\n'
+"$mcp_bin" policy propose --lock "$run_dir/baseline.lock" --out "$run_dir/proposed-policy.json"
 
 # Approve proposed policy
 python3 - "$run_dir/proposed-policy.json" "$run_dir/approved-policy.json" <<'PY'
 import json, sys
-data = json.load(open(sys.argv[1]))
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    data = json.load(f)
 data["status"] = "approved"
 data["approvedBy"] = "security-reviewer@example.com"
-json.dump(data, open(sys.argv[2], "w"), indent=2)
+with open(sys.argv[2], "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
 PY
 
-echo "\n=== 7. Assessing Candidate (Changed) against Approved Policy ==="
+printf '\n=== 7. Assessing Candidate (Changed) against Approved Policy ===\n'
 set +e
-./bin/mcp-lock policy assess --policy "$run_dir/approved-policy.json" --lock "$run_dir/changed.lock"
+"$mcp_bin" policy assess --policy "$run_dir/approved-policy.json" --lock "$run_dir/changed.lock"
 assess_status=$?
 set -e
 
@@ -93,10 +97,10 @@ if [ "$assess_status" -ne 2 ]; then
 fi
 echo "Approved policy successfully flagged unapproved secret read with exit code 2."
 
-echo "\n=== 8. Generating Maintainer Trust Badge ==="
-./bin/mcp-lock badge --lock "$run_dir/baseline.lock"
+printf '\n=== 8. Generating Maintainer Trust Badge ===\n'
+"$mcp_bin" badge --lock "$run_dir/baseline.lock"
 
-echo "\n======================================================="
+printf '\n=======================================================\n'
 echo " RELEASE GATE PASSED: Behavioral Boundary Verified"
 echo " Identical tools/list -> secret file read caught & blocked"
 echo "======================================================="

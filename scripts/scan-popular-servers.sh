@@ -7,18 +7,20 @@ repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$repo_root"
 
 mkdir -p bin
-go build -o bin/mcp-lock ./cmd/mcp-lock
+exe_ext=$(go env GOEXE)
+mcp_bin="./bin/mcp-lock${exe_ext}"
+go build -o "$mcp_bin" ./cmd/mcp-lock
 
 echo "=== Popular MCP Servers Behavioral Audit Scanner ==="
 echo "Testing automated wrapping, scenario synthesis, and observation."
 
 # Example target: server-everything (clean reference server)
-echo "\nScanning @modelcontextprotocol/server-everything..."
+printf '\nScanning @modelcontextprotocol/server-everything...\n'
 if [ "${1:-}" = "--live" ]; then
-  ./bin/mcp-lock observe -- npx -y @modelcontextprotocol/server-everything
-  ./bin/mcp-lock badge --lock behavior.lock
+  "$mcp_bin" observe -- npx -y @modelcontextprotocol/server-everything
+  "$mcp_bin" badge --lock behavior.lock
 else
   echo "Dry-run mode (use --live to execute full docker container build and observation)."
-  echo "Command: ./bin/mcp-lock observe -- npx -y @modelcontextprotocol/server-everything"
+  echo "Command: $mcp_bin observe -- npx -y @modelcontextprotocol/server-everything"
   echo "Verified report available in: docs/reports/POPULAR_MCP_SERVERS_REPORT.md"
 fi
