@@ -121,12 +121,12 @@ npm run dev:vinext
 npm run build:vinext
 npx cf auth login
 npx cf d1 create --name mcp-lock-db          # Copy returned UUID into cloudflare.config.ts
-npx cf d1 migrations apply <D1_DATABASE_ID> --local
-npx cf d1 migrations apply <D1_DATABASE_ID>
+npx cf d1 migrations apply YOUR_D1_DATABASE_ID --local
+npx cf d1 migrations apply YOUR_D1_DATABASE_ID
 npm run deploy:vinext
 ```
 
-For automated Cloudflare deployments on pushes to `main` (`.github/workflows/deploy-cloudflare.yml`), add `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit + D1: Edit) and optional `CLOUDFLARE_ACCOUNT_ID` under GitHub **Settings → Secrets and variables → Actions** (and `CLOUDFLARE_D1_DATABASE_ID` under repository Variables once created). Once your domain's DNS zone is active on Cloudflare, add `domains: ["mcplock.tech"]` in `apps/web/cloudflare.config.ts` or attach it under the Worker's **Domains** tab in the Cloudflare dashboard.
+For automated Cloudflare deployments on pushes to `main` (`.github/workflows/deploy-cloudflare.yml`), add `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit + D1: Edit) and optional `CLOUDFLARE_ACCOUNT_ID` under GitHub **Settings → Secrets and variables → Actions** (and `CLOUDFLARE_D1_DATABASE_ID` under repository Variables once created). Once `mcplock.in` is registered and its DNS zone is active on Cloudflare, uncomment `domains: ["mcplock.in"]` in `apps/web/cloudflare.config.ts` or attach it under the Worker's **Domains** tab in the Cloudflare dashboard.
 
 ---
 

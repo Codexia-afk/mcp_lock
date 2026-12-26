@@ -17,6 +17,8 @@ export default defineConfig({
     },
     workersDev: true,
     previewUrls: true,
+    // Once mcplock.in is registered and its DNS zone is active on Cloudflare, uncomment:
+    // domains: ["mcplock.in"],
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({

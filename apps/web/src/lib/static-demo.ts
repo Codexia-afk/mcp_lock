@@ -95,7 +95,7 @@ export const STATIC_SAMPLE_POLICY = {
 };
 
 export const STATIC_SAMPLE_MEMBERS = [
-  { userId: "usr_demo", name: "Developer Preview", email: "developer@mcplock.tech", role: "owner" },
+  { userId: "usr_demo", name: "Developer Preview", email: "developer@mcplock.in", role: "owner" },
 ];
 
 export const STATIC_SAMPLE_EVENTS = [

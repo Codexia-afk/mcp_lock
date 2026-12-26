@@ -17,7 +17,7 @@ const NAV = [
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  let user: any = { name: "Developer", email: "developer@mcplock.tech" };
+  let user: any = { name: "Developer", email: "developer@mcplock.in" };
 
   if (process.env.NEXT_PUBLIC_STATIC_EXPORT !== "true") {
     const session = await getSessionUser({ headers: await headers() });

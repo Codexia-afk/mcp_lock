@@ -4,8 +4,9 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeScript } from "@/components/theme/theme-script";
 import { SiteShell } from "@/components/layout/site-shell";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
+import { SITE_URL } from "@/lib/constants";
 
-const rawSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+const rawSiteUrl = SITE_URL.replace(/\/+$/, "");
 const configuredBasePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const siteOrigin = new URL(rawSiteUrl).origin;
 const ogImageUrl = `${rawSiteUrl}${rawSiteUrl.endsWith(configuredBasePath) ? "" : configuredBasePath}/og`;

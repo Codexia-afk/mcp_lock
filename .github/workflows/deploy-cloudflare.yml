@@ -29,10 +29,10 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
           cache: npm
@@ -48,6 +48,8 @@ jobs:
         run: npm test
 
       - name: Build vinext App for Cloudflare Workers
+        env:
+          NEXT_PUBLIC_SITE_URL: https://mcplock.in
         run: npm run build:vinext
 
       - name: Dry-Run vinext Cloudflare Deploy
@@ -61,8 +63,17 @@ jobs:
           CLOUDFLARE_D1_DATABASE_ID: ${{ vars.CLOUDFLARE_D1_DATABASE_ID || '30a102af-1b5f-48cf-b971-a0bee9372aee' }}
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
-            echo "::error::Missing CLOUDFLARE_API_TOKEN repository secret. Create a Cloudflare API token with Workers Scripts:Edit and D1:Edit permissions and add it in GitHub Settings -> Secrets and variables -> Actions."
-            exit 1
+            echo "::warning::Live Cloudflare Workers deploy skipped: CLOUDFLARE_API_TOKEN secret is not configured yet."
+            {
+              echo "### Cloudflare Workers Build & Dry-Run Passed"
+              echo ""
+              echo "Live deployment was skipped because \`CLOUDFLARE_API_TOKEN\` is not configured in GitHub repository secrets yet."
+              echo ""
+              echo "To enable live automatic deploys on \`main\`:"
+              echo "1. Register a \`workers.dev\` subdomain in your Cloudflare Workers dashboard (and optionally attach custom domain \`mcplock.in\`)."
+              echo "2. Create an API token with **Workers Scripts: Edit** and **D1: Edit** permissions and add it as \`CLOUDFLARE_API_TOKEN\` in **Settings -> Secrets and variables -> Actions**."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           if [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
             unset CLOUDFLARE_ACCOUNT_ID

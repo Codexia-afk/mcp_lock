@@ -8,7 +8,7 @@ import { listLockfiles, listPolicies, listProjects, listScans, listServers, list
 import { SampleWorkspaceButton } from "@/components/app/sample-workspace-button";
 
 export default async function AppOverviewPage() {
-  let user: any = { id: "usr_demo", name: "Developer", email: "developer@mcplock.tech" };
+  let user: any = { id: "usr_demo", name: "Developer", email: "developer@mcplock.in" };
   let projects: any[] = [];
   let servers: any[] = [];
   let scans: any[] = [];

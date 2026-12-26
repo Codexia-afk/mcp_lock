@@ -1,4 +1,6 @@
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.NODE_ENV === "production" ? "https://mcplock.in" : "http://localhost:3000");
 export const GITHUB_REPOSITORY_URL = process.env.NEXT_PUBLIC_GITHUB_REPOSITORY_URL ?? "https://github.com/Codexia-afk/mcp_lock";
 export const GITHUB_REPOSITORY = process.env.NEXT_PUBLIC_GITHUB_REPOSITORY ?? "github.com/Codexia-afk/mcp_lock";
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "mcp-lock";
