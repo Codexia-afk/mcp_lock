@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { LayoutDashboard, FolderKanban, Server, ScanLine, FileLock2, GitCompareArrows, ShieldCheck, Activity as ActivityIcon, Settings, Users } from "lucide-react";
 import { BrandBadge } from "@/components/brand/brand-badge";
 import { getSessionUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { AppMobileNav } from "@/components/app/app-mobile-nav";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -24,8 +24,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     if (!session) {
       redirect("/auth/signin");
     }
-    const db = getDb();
-    user = db.prepare("SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?").get(session.userId) as any;
+    user = await queryOne(
+      "SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?",
+      session.userId,
+    );
   }
 
   return (

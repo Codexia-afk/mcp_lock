@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryAll, queryOne } from "@/lib/db";
 import { getAuthContext } from "@/lib/api-context";
 import { handleError } from "@/lib/api-helpers";
 import { requireCsrf } from "@/lib/api-utils";
@@ -19,16 +19,15 @@ export async function GET(request: Request) {
     const offsetParam = Number(url.searchParams.get("offset") ?? 0);
     const limit = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(100, limitParam) : 50;
     const offset = Number.isFinite(offsetParam) && offsetParam > 0 ? offsetParam : 0;
-    const db = getDb();
     let rows: any[];
     if (serverId) {
       rows = status
-        ? (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.server_id = ? AND sc.status = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, serverId, status, limit, offset) as any[])
-        : (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.server_id = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, serverId, limit, offset) as any[]);
+        ? await queryAll<any>("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.server_id = ? AND sc.status = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?", context.workspaceId, serverId, status, limit, offset)
+        : await queryAll<any>("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.server_id = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?", context.workspaceId, serverId, limit, offset);
     } else {
       rows = status
-        ? (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.status = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, status, limit, offset) as any[])
-        : (db.prepare("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?").all(context.workspaceId, limit, offset) as any[]);
+        ? await queryAll<any>("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? AND sc.status = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?", context.workspaceId, status, limit, offset)
+        : await queryAll<any>("SELECT sc.* FROM scans sc JOIN servers srv ON srv.id = sc.server_id WHERE srv.workspace_id = ? ORDER BY sc.started_at DESC LIMIT ? OFFSET ?", context.workspaceId, limit, offset);
     }
     const scans = rows.map((r) => ({ id: r.id, serverId: r.server_id, status: r.status, backend: r.backend, startedAt: r.started_at, completedAt: r.completed_at ?? undefined, scenarioSuite: r.scenario_suite ?? undefined, fixtureDigest: r.fixture_digest ?? undefined, evidenceDigest: r.evidence_digest, complete: !!r.complete, protocolVersion: r.protocol_version ?? undefined, observerBackend: r.observer_backend ?? undefined, observerLostEvents: r.observer_lost_events ?? undefined, events: JSON.parse((r.events as string) ?? "[]") }));
     return NextResponse.json({ scans, limit, offset }, { status: 200 });
@@ -47,8 +46,7 @@ export async function POST(request: Request) {
     if (!serverId) {
       return NextResponse.json({ error: { code: "validation_failed", message: "serverId is required" } }, { status: 400 });
     }
-    const db = getDb();
-    const server = db.prepare("SELECT * FROM servers WHERE id = ? AND workspace_id = ?").get(serverId, context.workspaceId) as any;
+    const server = await queryOne<any>("SELECT * FROM servers WHERE id = ? AND workspace_id = ?", serverId, context.workspaceId);
     if (!server) {
       throw new ApiError(404, "not_found", "MCP server not found");
     }
@@ -84,7 +82,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: { code: "invalid_behavior_lock", message: "Uploaded behavior.lock did not pass schema validation" } }, { status: 422 });
       }
     }
-    const scan = ingestScan(serverId, lock.server.imageDigest, lock.observer.status === "complete" ? "completed" : "incomplete", lock.observer.backend, lock.observations);
+    const scan = await ingestScan(serverId, lock.server.imageDigest, lock.observer.status === "complete" ? "completed" : "incomplete", lock.observer.backend, lock.observations);
     return NextResponse.json({ scan, lockfile: lock }, { status: 201 });
   } catch (error) {
     return handleError(error);

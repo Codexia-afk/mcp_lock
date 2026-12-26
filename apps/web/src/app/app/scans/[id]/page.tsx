@@ -2,7 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getAuthContext } from "@/lib/api-context";
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import { getScan } from "@/lib/queries";
 import type { Scan } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -34,13 +34,12 @@ export default async function ScanDetailPage({ params }: { params: Promise<{ id:
     } as Scan;
   } else {
     const auth = await getAuthContext(new Request(`http://localhost/api/scans/${id}`, { headers: await headers() }));
-    scan = getScan(id);
+    scan = await getScan(id);
 
     if (!scan) {
       notFound();
     }
-    const db = getDb();
-    const server = scan ? (db.prepare("SELECT * FROM servers WHERE id = ?").get(scan.serverId) as any) : null;
+    const server = scan ? await queryOne<any>("SELECT * FROM servers WHERE id = ?", scan.serverId) : null;
     if (!server || server.workspace_id !== auth.workspaceId) {
       notFound();
     }

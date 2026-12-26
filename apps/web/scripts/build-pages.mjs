@@ -28,18 +28,28 @@ try {
 
   fs.rmSync(outDir, { recursive: true, force: true });
 
+  const isCloudflareTarget =
+    process.argv.includes("--target=cloudflare") || process.env.BUILD_TARGET === "cloudflare";
   const repoRoot = path.resolve(webRoot, "../..");
   const rootCnamePath = path.join(repoRoot, "CNAME");
   const hasCustomDomain = fs.existsSync(rootCnamePath) && fs.readFileSync(rootCnamePath, "utf-8").trim().length > 0;
   const customDomain = hasCustomDomain ? fs.readFileSync(rootCnamePath, "utf-8").trim() : "";
   const fullRepo = process.env.GITHUB_REPOSITORY || "Codexia-afk/mcp_lock";
   const [owner = "Codexia-afk", repoName = "mcp_lock"] = fullRepo.split("/");
-  const basePath = hasCustomDomain ? "" : `/${repoName}`;
+  const basePath = isCloudflareTarget ? "" : hasCustomDomain ? "" : `/${repoName}`;
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ||
-    (hasCustomDomain ? `https://${customDomain}` : `https://${owner.toLowerCase()}.github.io/${repoName}`);
+    (isCloudflareTarget
+      ? hasCustomDomain
+        ? `https://${customDomain}`
+        : "https://mcp-lock.workers.dev"
+      : hasCustomDomain
+        ? `https://${customDomain}`
+        : `https://${owner.toLowerCase()}.github.io/${repoName}`);
 
-  console.log(`Building static export (customDomain: "${customDomain}", basePath: "${basePath}", siteUrl: "${siteUrl}")...`);
+  console.log(
+    `Building static export (target: "${isCloudflareTarget ? "cloudflare" : "pages"}", customDomain: "${customDomain}", basePath: "${basePath}", siteUrl: "${siteUrl}")...`,
+  );
   const nextCli = require.resolve("next/dist/bin/next");
   execFileSync(process.execPath, [nextCli, "build"], {
     cwd: webRoot,
@@ -52,19 +62,24 @@ try {
     },
   });
 
-  const nojekyllPath = path.join(outDir, ".nojekyll");
-  fs.writeFileSync(nojekyllPath, "");
-  if (hasCustomDomain) {
-    const cnamePath = path.join(outDir, "CNAME");
-    fs.writeFileSync(cnamePath, `${customDomain}\n`);
-    console.log(`Created out/CNAME (${customDomain}) and out/.nojekyll`);
+  if (isCloudflareTarget) {
+    console.log("Static export for Cloudflare Workers Static Assets completed successfully in out/");
   } else {
-    console.log("Created out/.nojekyll (default github.io deployment)");
+    const nojekyllPath = path.join(outDir, ".nojekyll");
+    fs.writeFileSync(nojekyllPath, "");
+    if (hasCustomDomain) {
+      const cnamePath = path.join(outDir, "CNAME");
+      fs.writeFileSync(cnamePath, `${customDomain}\n`);
+      console.log(`Created out/CNAME (${customDomain}) and out/.nojekyll`);
+    } else {
+      console.log("Created out/.nojekyll (default github.io deployment)");
+    }
+    console.log("Static export for GitHub Pages completed successfully in out/");
   }
-  console.log("Static export for GitHub Pages completed successfully in out/");
 } finally {
   if (apiMoved && fs.existsSync(apiBackup)) {
     fs.renameSync(apiBackup, apiDir);
     console.log("Restored app/api directory");
   }
+  fs.rmSync(path.join(webRoot, ".next/types"), { recursive: true, force: true });
 }

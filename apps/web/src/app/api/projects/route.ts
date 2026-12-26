@@ -6,7 +6,7 @@ import { handleError } from "@/lib/api-helpers";
 export async function GET(request: Request) {
   try {
     const context = await getAuthContext(request);
-    const projects = listProjects(context.workspaceId);
+    const projects = await listProjects(context.workspaceId);
     return NextResponse.json({ projects }, { status: 200 });
   } catch (error) {
     return handleError(error);
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     if (!name) {
       return NextResponse.json({ error: { code: "validation_failed", message: "Project name is required" } }, { status: 400 });
     }
-    const project = createProject(context.workspaceId, name, typeof body?.description === "string" ? body.description : undefined);
+    const project = await createProject(context.workspaceId, name, typeof body?.description === "string" ? body.description : undefined);
     return NextResponse.json({ project }, { status: 201 });
   } catch (error) {
     return handleError(error);

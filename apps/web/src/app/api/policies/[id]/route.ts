@@ -8,7 +8,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   try {
     const { id } = await context.params;
     const auth = await getAuthContext(request);
-    const policy = getPolicyForWorkspace(id, auth.workspaceId);
+    const policy = await getPolicyForWorkspace(id, auth.workspaceId);
     if (!policy) {
       return NextResponse.json({ error: { code: "not_found", message: "Policy not found" } }, { status: 404 });
     }
@@ -24,11 +24,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const auth = await getAuthContext(request);
     const body = (await request.json().catch(() => null)) as Policy;
     const policy = validatePolicy(body);
-    const ok = updatePolicy(id, auth.workspaceId, policy);
+    const ok = await updatePolicy(id, auth.workspaceId, policy);
     if (!ok) {
       return NextResponse.json({ error: { code: "not_found", message: "Policy not found" } }, { status: 404 });
     }
-    const updated = getPolicyForWorkspace(id, auth.workspaceId);
+    const updated = await getPolicyForWorkspace(id, auth.workspaceId);
     return NextResponse.json({ policy: updated }, { status: 200 });
   } catch (error) {
     return handleError(error);
@@ -39,7 +39,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   try {
     const { id } = await context.params;
     const auth = await getAuthContext(request);
-    const ok = deletePolicy(id, auth.workspaceId);
+    const ok = await deletePolicy(id, auth.workspaceId);
     return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
   } catch (error) {
     return handleError(error);

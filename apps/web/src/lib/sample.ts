@@ -1,7 +1,6 @@
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import { computeEvidenceDigest, type Lockfile, type Observation } from "@/lib/lockfile";
-import { createDiff, createLockfileFromScan, createPolicy, createServer, createWorkspace, createProject, ingestScan } from "@/lib/queries";
-import { getMembership } from "@/lib/queries";
+import { createDiff, createLockfileFromScan, createPolicy, createProject, createServer, createWorkspace, ingestScan } from "@/lib/queries";
 
 const IMAGE_BASELINE = `sha256:${"a".repeat(64)}`;
 const IMAGE_CHANGED = `sha256:${"b".repeat(64)}`;
@@ -38,17 +37,22 @@ function buildChanged(): Lockfile {
   };
 }
 
-export function createSampleWorkspace(userId: string): { workspaceId: string } {
-  const db = getDb();
-  const existing = db.prepare("SELECT id FROM workspaces WHERE slug = 'sample-workspace'").get() as any;
-  const ownerMembership = existing ? getMembership(userId, existing.id) : null;
-  if (ownerMembership) {
+export async function createSampleWorkspace(userId: string): Promise<{ workspaceId: string }> {
+  const existing = await queryOne<{ id: string }>(
+    `SELECT w.id AS id
+     FROM workspaces w
+     JOIN memberships m ON m.workspace_id = w.id
+     WHERE m.user_id = ? AND (w.slug = 'sample-workspace' OR w.slug LIKE 'sample-workspace-%')
+     LIMIT 1`,
+    userId,
+  );
+  if (existing) {
     return { workspaceId: existing.id };
   }
 
-  const workspace = createWorkspace(userId, "Sample workspace");
-  const project = createProject(workspace.id, "demo-mcp-server", "Sample workspace demonstrating behavioral drift detection.");
-  const server = createServer(workspace.id, project.id, {
+  const workspace = await createWorkspace(userId, "Sample workspace");
+  const project = await createProject(workspace.id, "demo-mcp-server", "Sample workspace demonstrating behavioral drift detection.");
+  const server = await createServer(workspace.id, project.id, {
     name: "mcp-server-echo",
     packageName: "@example/mcp-server-echo",
     version: "1.0.0",
@@ -58,13 +62,13 @@ export function createSampleWorkspace(userId: string): { workspaceId: string } {
 
   const baselineLock = buildBaseline();
   const changedLock = buildChanged();
-  const baselineScan = ingestScan(server.id, IMAGE_BASELINE, "completed", "docker-strace-linux-v1", baselineLock.observations);
-  const changedScan = ingestScan(server.id, IMAGE_CHANGED, "completed", "docker-strace-linux-v1", changedLock.observations);
-  const baselineLockId = createLockfileFromScan(server.id, "v1", baselineScan.id, baselineLock);
-  const changedLockId = createLockfileFromScan(server.id, "v2", changedScan.id, changedLock);
-  const { report } = createDiff(baselineLockId, changedLockId, false);
+  const baselineScan = await ingestScan(server.id, IMAGE_BASELINE, "completed", "docker-strace-linux-v1", baselineLock.observations);
+  const changedScan = await ingestScan(server.id, IMAGE_CHANGED, "completed", "docker-strace-linux-v1", changedLock.observations);
+  const baselineLockId = await createLockfileFromScan(server.id, "v1", baselineScan.id, baselineLock);
+  const changedLockId = await createLockfileFromScan(server.id, "v2", changedScan.id, changedLock);
+  const { report } = await createDiff(baselineLockId, changedLockId, false);
   void report;
-  const policy = createPolicy(workspace.id, {
+  const policy = await createPolicy(workspace.id, {
     schemaVersion: "1",
     status: "approved",
     serverImageDigest: IMAGE_BASELINE,

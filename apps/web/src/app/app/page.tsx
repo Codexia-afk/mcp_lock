@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ScanLine, Server as ServerIcon, FileLock2, ShieldCheck, FolderKanban, ArrowRight } from "lucide-react";
 import { getSessionUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import { listLockfiles, listPolicies, listProjects, listScans, listServers, listWorkspacesForUser } from "@/lib/queries";
 import { SampleWorkspaceButton } from "@/components/app/sample-workspace-button";
 
@@ -20,15 +20,17 @@ export default async function AppOverviewPage() {
     if (!session) {
       redirect("/auth/signin");
     }
-    const db = getDb();
-    user = db.prepare("SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?").get(session.userId) as any;
-    const workspaces = listWorkspacesForUser(user.id);
+    user = await queryOne(
+      "SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?",
+      session.userId,
+    );
+    const workspaces = await listWorkspacesForUser(user.id);
     const workspaceId = workspaces[0]?.id;
-    projects = workspaceId ? listProjects(workspaceId) : [];
-    servers = workspaceId ? listServers(workspaceId) : [];
-    scans = workspaceId ? listScans(undefined, 5, 0) : [];
-    lockfiles = workspaceId ? listLockfiles() : [];
-    policies = workspaceId ? listPolicies(workspaceId) : [];
+    projects = workspaceId ? await listProjects(workspaceId) : [];
+    servers = workspaceId ? await listServers(workspaceId) : [];
+    scans = workspaceId ? await listScans(undefined, 5, 0) : [];
+    lockfiles = workspaceId ? await listLockfiles() : [];
+    policies = workspaceId ? await listPolicies(workspaceId) : [];
   }
 
   const pendingReviews = policies.filter((p) => p.status === "proposed").length;

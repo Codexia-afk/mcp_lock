@@ -12,7 +12,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!scanId) {
       return NextResponse.json({ error: { code: "validation_failed", message: "scanId is required" } }, { status: 400 });
     }
-    const { assessment, policy } = assessPolicy(id, scanId);
+    const { assessment, policy } = await assessPolicy(id, scanId);
     return NextResponse.json({ assessment, policy }, { status: 200 });
   } catch (error) {
     return handleError(error);

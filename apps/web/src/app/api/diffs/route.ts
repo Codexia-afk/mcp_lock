@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     if (!baselineLockId || !candidateLockId) {
       return NextResponse.json({ error: { code: "validation_failed", message: "baselineLockId and candidateLockId are required" } }, { status: 400 });
     }
-    const { report, id } = createDiff(baselineLockId, candidateLockId, Boolean(body?.autoApproveNarrower));
+    const { report, id } = await createDiff(baselineLockId, candidateLockId, Boolean(body?.autoApproveNarrower));
     return NextResponse.json({ diff: report, id }, { status: 201 });
   } catch (error) {
     return handleError(error);

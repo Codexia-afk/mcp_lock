@@ -6,7 +6,7 @@ import { handleError } from "@/lib/api-helpers";
 export async function GET(request: Request) {
   try {
     const context = await getAuthContext(request);
-    const keys = listApiKeys(context.userId, context.workspaceId);
+    const keys = await listApiKeys(context.userId, context.workspaceId);
     const { createHash } = await import("node:crypto");
     void createHash;
     return NextResponse.json({ keys }, { status: 200 });
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     if (!name) {
       return NextResponse.json({ error: { code: "validation_failed", message: "API key name is required" } }, { status: 400 });
     }
-    const { key, record } = createApiKey(context.userId, context.workspaceId, name);
+    const { key, record } = await createApiKey(context.userId, context.workspaceId, name);
     return NextResponse.json({ key, record }, { status: 201 });
   } catch (error) {
     return handleError(error);

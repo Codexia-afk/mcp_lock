@@ -7,7 +7,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   try {
     const { id } = await context.params;
     const auth = await getAuthContext(request);
-    const lockfile = getLockfileForWorkspace(id, auth.workspaceId);
+    const lockfile = await getLockfileForWorkspace(id, auth.workspaceId);
     if (!lockfile) {
       return NextResponse.json({ error: { code: "not_found", message: "Behavioral lockfile not found" } }, { status: 404 });
     }

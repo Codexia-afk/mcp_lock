@@ -5,6 +5,7 @@
 [![Go Version](https://img.shields.io/badge/go-1.26+-00ADD8?logo=go)](go.mod)
 [![Web Platform](https://img.shields.io/badge/Web_Platform-Next.js_15-black?logo=next.js)](apps/web)
 [![CI](https://github.com/Codexia-afk/mcp_lock/actions/workflows/ci.yml/badge.svg)](https://github.com/Codexia-afk/mcp_lock/actions/workflows/ci.yml)
+[![Cloudflare Workers Deployment](https://github.com/Codexia-afk/mcp_lock/actions/workflows/deploy-cloudflare.yml/badge.svg)](https://github.com/Codexia-afk/mcp_lock/actions/workflows/deploy-cloudflare.yml)
 [![Pages Deployment](https://github.com/Codexia-afk/mcp_lock/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Codexia-afk/mcp_lock/actions/workflows/deploy-pages.yml)
 
 **Behavioral evidence, reviewed permission lockfiles, and author-side trust for Model Context Protocol (MCP) servers.**
@@ -107,15 +108,25 @@ mcp-lock badge --lock behavior.lock
 - **Interactive Dashboard:** Manage registered MCP servers, inspect scan traces, and propose or approve security policies.
 - **Visual Semantic Diff:** Side-by-side behavioral comparison between baseline and candidate lockfiles.
 - **Dark, Light & System Themes:** Smooth theme-switching with high-contrast accessibility.
-- **GitHub Pages Ready:** Automated static export pipeline (`npm run build:pages`) deployed via GitHub Actions.
+- **GitHub Pages & Cloudflare Workers (vinext + D1):** Supports static export via `npm run build:pages` (GitHub Pages) and full SSR, auth, and API routes on Cloudflare Workers via `vinext` (`apps/web/vite.config.ts`, `apps/web/cloudflare.config.ts`, and `apps/web/migrations/0001_initial.sql` for Cloudflare D1).
 
 ```sh
-# Run web developer platform locally
+# Run web developer platform locally (Next.js or vinext + workerd)
 cd apps/web
 npm install
-npm run dev
-# Open http://localhost:3000
+npm run dev:vinext
+# Open http://localhost:3001
+
+# Build and deploy full SSR + D1 app to Cloudflare Workers
+npm run build:vinext
+npx cf auth login
+npx cf d1 create --name mcp-lock-db          # Copy returned UUID into cloudflare.config.ts
+npx cf d1 migrations apply <D1_DATABASE_ID> --local
+npx cf d1 migrations apply <D1_DATABASE_ID>
+npm run deploy:vinext
 ```
+
+For automated Cloudflare deployments on pushes to `main` (`.github/workflows/deploy-cloudflare.yml`), add `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit + D1: Edit) and optional `CLOUDFLARE_ACCOUNT_ID` under GitHub **Settings → Secrets and variables → Actions** (and `CLOUDFLARE_D1_DATABASE_ID` under repository Variables once created). Once your domain's DNS zone is active on Cloudflare, add `domains: ["mcplock.tech"]` in `apps/web/cloudflare.config.ts` or attach it under the Worker's **Domains** tab in the Cloudflare dashboard.
 
 ---
 

@@ -12,12 +12,12 @@ export async function POST(request: Request) {
     if (!lockfileId) {
       return NextResponse.json({ error: { code: "validation_failed", message: "lockfileId is required" } }, { status: 400 });
     }
-    const lock = (await import("@/lib/queries")).getLockfileForWorkspace(lockfileId, context.workspaceId);
+    const lock = await (await import("@/lib/queries")).getLockfileForWorkspace(lockfileId, context.workspaceId);
     if (!lock) {
       return NextResponse.json({ error: { code: "not_found", message: "Behavioral lockfile not found" } }, { status: 404 });
     }
     const policy = proposePolicy(lock.data);
-    const created = createPolicy(context.workspaceId, policy);
+    const created = await createPolicy(context.workspaceId, policy);
     return NextResponse.json({ policy: created }, { status: 201 });
   } catch (error) {
     return handleError(error);

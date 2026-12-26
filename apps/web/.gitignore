@@ -10,6 +10,7 @@
 /.next/
 /out/
 /.api_backup/
+/.cloudflare/
 
 # Production
 /build
@@ -32,3 +33,5 @@ next-env.d.ts
 /data
 *.db
 
+/dist/
+.vinext/

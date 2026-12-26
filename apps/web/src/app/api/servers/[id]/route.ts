@@ -7,7 +7,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   try {
     const { id } = await context.params;
     const auth = await getAuthContext(request);
-    const ok = deleteServer(id, auth.workspaceId);
+    const ok = await deleteServer(id, auth.workspaceId);
     return NextResponse.json({ ok }, { status: ok ? 200 : 404 });
   } catch (error) {
     return handleError(error);

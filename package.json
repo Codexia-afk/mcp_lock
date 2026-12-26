@@ -8,6 +8,7 @@
     "clean": "node -e \"const fs=require('node:fs');for(const p of['apps/web/.next','apps/web/out'])fs.rmSync(p,{recursive:true,force:true})\"",
     "build": "npm run build --prefix apps/web",
     "build:pages": "npm run build:pages --prefix apps/web",
+    "build:cloudflare": "npm run build:vinext --prefix apps/web",
     "start": "npm run start --prefix apps/web",
     "test": "npm run test --prefix apps/web",
     "lint": "npm run lint --prefix apps/web"

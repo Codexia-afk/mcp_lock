@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import { ThemeSegmented } from "@/components/theme/theme-toggle";
 
 export const metadata = {
@@ -16,12 +16,10 @@ export default async function SettingsPage() {
     if (!session) {
       redirect("/auth/signin");
     }
-    const db = getDb();
-    user = db
-      .prepare(
-        "SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?",
-      )
-      .get(session.userId) as any;
+    user = await queryOne(
+      "SELECT id, name, email, email_verified AS emailVerified, image, created_at AS createdAt, updated_at AS updatedAt FROM users WHERE id = ?",
+      session.userId,
+    );
   }
 
   return (
